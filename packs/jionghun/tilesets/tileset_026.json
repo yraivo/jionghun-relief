@@ -1,0 +1,514 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 26,
+  "name": "★外 山道（贪婪海岸3）",
+  "space": "exterior",
+  "fallback": [
+    {
+      "priority_min": 1,
+      "passage_any": 15,
+      "class": "panel"
+    },
+    {
+      "priority_min": 1,
+      "class": "billboard"
+    },
+    {
+      "passage_all": 15,
+      "class": "prop"
+    },
+    {
+      "class": "ground"
+    }
+  ],
+  "autotiles": [
+    {
+      "slot": 2,
+      "name": "045-Road02",
+      "class": "ground"
+    },
+    {
+      "slot": 4,
+      "name": "007-G_Undulation012",
+      "class": "mass",
+      "projection": "terrain",
+      "height": 0.6,
+      "color": "#887052",
+      "side": {
+        "slot": 4,
+        "shape": 28,
+        "pixels": [
+          0,
+          0,
+          32,
+          32
+        ]
+      }
+    },
+    {
+      "slot": 6,
+      "name": "Plants-Grass-CutGreen",
+      "class": "ground"
+    }
+  ],
+  "tiles": [
+    {
+      "name": "平铺地面、道路和边缘",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "山路、崖顶草地、台阶和水草",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          0,
+          4
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          0,
+          28
+        ],
+        [
+          1,
+          28
+        ],
+        [
+          0,
+          29
+        ],
+        [
+          1,
+          29
+        ],
+        [
+          0,
+          31
+        ],
+        [
+          1,
+          31
+        ],
+        [
+          6,
+          36
+        ],
+        [
+          6,
+          37
+        ]
+      ]
+    },
+    {
+      "name": "阔叶古树整幅树冠、枝干和根部",
+      "class": "billboard",
+      "projection": "stack",
+      "rects": [
+        [
+          2,
+          40,
+          6,
+          6
+        ]
+      ],
+      "foot_px": 26,
+      "wind": 0.12,
+      "complete_stamp": true,
+      "inset": 2.9,
+      "depth": 0.08,
+      "body_height": 0.18,
+      "color": "#625337"
+    },
+    {
+      "name": "细干阔叶树",
+      "class": "billboard",
+      "projection": "stack",
+      "rects": [
+        [
+          0,
+          87,
+          4,
+          4
+        ]
+      ],
+      "foot_px": 26,
+      "wind": 0.12,
+      "complete_stamp": true
+    },
+    {
+      "name": "松树与枯树",
+      "class": "billboard",
+      "projection": "stack",
+      "rects": [
+        [
+          0,
+          16,
+          4,
+          5
+        ],
+        [
+          4,
+          16,
+          4,
+          5
+        ]
+      ],
+      "foot_px": 26,
+      "complete_edges": true,
+      "wind": 0.08
+    },
+    {
+      "name": "地面礁石和空白图块",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          5,
+          14
+        ]
+      ]
+    },
+    {
+      "name": "山道土崖与洞口",
+      "class": "wall",
+      "projection": "cliff_face",
+      "side_tile": [
+        1,
+        8
+      ],
+      "roof_tile": [
+        0,
+        0
+      ],
+      "coords": [
+        [
+          0,
+          7
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          7,
+          7
+        ],
+        [
+          0,
+          8
+        ],
+        [
+          1,
+          8
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          5,
+          8
+        ],
+        [
+          6,
+          8
+        ],
+        [
+          7,
+          8
+        ],
+        [
+          0,
+          9
+        ],
+        [
+          1,
+          9
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          5,
+          9
+        ],
+        [
+          6,
+          9
+        ],
+        [
+          7,
+          9
+        ],
+        [
+          0,
+          10
+        ],
+        [
+          1,
+          10
+        ],
+        [
+          4,
+          10
+        ],
+        [
+          5,
+          10
+        ],
+        [
+          6,
+          10
+        ],
+        [
+          7,
+          10
+        ],
+        [
+          0,
+          11
+        ],
+        [
+          1,
+          11
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          5,
+          11
+        ],
+        [
+          6,
+          11
+        ],
+        [
+          7,
+          11
+        ],
+        [
+          0,
+          12
+        ],
+        [
+          1,
+          12
+        ],
+        [
+          2,
+          12
+        ],
+        [
+          3,
+          12
+        ],
+        [
+          4,
+          12
+        ],
+        [
+          5,
+          12
+        ],
+        [
+          6,
+          12
+        ],
+        [
+          7,
+          12
+        ],
+        [
+          5,
+          13
+        ],
+        [
+          6,
+          13
+        ],
+        [
+          7,
+          13
+        ],
+        [
+          6,
+          14
+        ],
+        [
+          7,
+          14
+        ],
+        [
+          6,
+          15
+        ],
+        [
+          7,
+          15
+        ]
+      ]
+    },
+    {
+      "name": "山道岩壁石阶",
+      "class": "ground",
+      "projection": "stairs",
+      "side_tile": [
+        1,
+        8
+      ],
+      "height": 0.55,
+      "coords": [
+        [
+          0,
+          13
+        ],
+        [
+          1,
+          13
+        ],
+        [
+          3,
+          13
+        ],
+        [
+          4,
+          13
+        ],
+        [
+          0,
+          14
+        ],
+        [
+          1,
+          14
+        ],
+        [
+          3,
+          14
+        ],
+        [
+          4,
+          14
+        ],
+        [
+          0,
+          15
+        ],
+        [
+          1,
+          15
+        ],
+        [
+          3,
+          15
+        ],
+        [
+          4,
+          15
+        ]
+      ]
+    },
+    {
+      "name": "崖北草缘",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          5,
+          5
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          7,
+          5
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          7,
+          6
+        ]
+      ]
+    },
+    {"name": "东西向木吊桥步行板", "class": "ground", "projection": "deck", "coords": [[0, 22], [1, 22], [2, 22], [0, 23], [1, 23], [2, 23]]},
+    {"name": "东西向吊桥后栏与立柱", "class": "prop", "projection": "band", "anchor": 0.61, "scale": 1.0, "foot_px": 32, "wind": 0, "coords": [[0, 21], [1, 21], [2, 21], [5, 62], [6, 62], [7, 62]]},
+    {"name": "东西向吊桥前栏与立柱", "class": "prop", "projection": "band", "anchor": 1.0, "scale": 1.1, "foot_px": 32, "wind": 0, "coords": [[3, 21], [4, 21], [5, 21], [5, 65], [6, 65], [7, 65]]},
+    {"name": "东西向吊桥前栏下沿", "class": "prop", "projection": "band", "anchor": 0, "scale": 1.1, "foot_px": 0, "wind": 0, "coords": [[3, 22], [4, 22], [5, 22], [5, 66], [6, 66], [7, 66]]},
+    {"name": "南北向木吊桥板与覆雪桥面", "class": "ground", "projection": "deck",
+      "coords": [
+        [3, 24], [4, 24], [5, 24],
+        [5, 63], [6, 63], [7, 63],
+        [5, 64], [6, 64], [7, 64]
+      ]
+    },
+    {"name": "南北向吊桥端柱", "class": "prop", "projection": "band", "anchor": 0.55, "scale": 0.8, "foot_px": 31, "wind": 0, "coords": [[3, 23], [5, 23], [3, 25], [5, 25]]}
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/map",
+  "schema_version": 1,
+  "map_id": 22,
+  "tileset_id": 7,
+  "fixtures": [
+    {"cell": [3,1,2], "position": [3.5,2.28,3.05], "size": [1,1]},
+    {"cell": [4,1,2], "position": [4.5,2.28,3.05], "size": [1,1]},
+    {"cell": [3,2,2], "position": [3.5,1.28,3.05], "size": [1,1]},
+    {"cell": [4,2,2], "position": [4.68,1.20,3.13], "size": [0.95,0.95]},
+    {"cell": [4,3,2], "position": [4.5,0.56,3.96], "size": [1.12,1.12]}
+  ],
+  "furniture_models": ["forward_vanity"],
+  "floor_replacements": [
+    {"cell": [4, 9], "tile": [4, 0]},
+    {"cell": [8, 5], "tile": [4, 0]},
+    {"cell": [17, 5], "tile": [4, 0]}
+  ]
+}

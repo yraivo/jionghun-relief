@@ -1,0 +1,27 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 10,
+  "name": "外 羊毛丛林",
+  "space": "exterior",
+  "fallback": [
+    {"priority_min": 1, "passage_any": 15, "class": "panel"},
+    {"priority_min": 1, "class": "billboard"},
+    {"passage_all": 15, "class": "prop"},
+    {"class": "ground"}
+  ],
+  "autotiles": [
+    {"slot": 2, "name": "081-B_Ground02", "class": "ground"},
+    {"slot": 3, "name": "未配置的自动图块槽 3", "class": "ground"},
+    {"slot": 4, "name": "未配置的自动图块槽 4", "class": "ground"},
+    {"slot": 5, "name": "未配置的自动图块槽 5", "class": "ground"},
+    {"slot": 6, "name": "未配置的自动图块槽 6", "class": "ground"},
+    {"slot": 7, "name": "未配置的自动图块槽 7", "class": "ground"}
+  ],
+  "tiles": [
+    {"name": "粉色羊毛平台顶面及纵向边缘", "class": "ground", "projection": "overlay", "rects": [[0, 7, 2, 4]], "coords": [[2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1], [0, 2], [2, 2]]},
+    {"name": "羊毛台地的平顺台阶边缘", "class": "ground", "projection": "overlay", "rects": [[0, 3, 3, 4]]},
+    {"name": "白毛巨柱", "class": "billboard", "projection": "stack", "rects": [[6, 0, 2, 11]]},
+    {"name": "空白或缺少图像的图块", "class": "ground", "projection": "overlay", "coords": [[4, 0]]}
+  ]
+}

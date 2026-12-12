@@ -1,0 +1,31 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 11,
+  "name": "0-桃源教堂",
+  "space": "interior",
+  "fallback": [
+    {"priority_min": 1, "class": "billboard"},
+    {"passage_all": 15, "class": "prop"},
+    {"class": "ground"}
+  ],
+  "autotiles": [
+    {"slot": 2, "name": "051-Carpet01", "class": "ground"},
+    {"slot": 3, "name": "052-Carpet02", "class": "ground"}
+  ],
+  "tiles": [
+    {"name": "石地、墙脚与平面地毯", "class": "ground", "rects": [[0, 2, 5, 1], [2, 3, 3, 1], [0, 4, 7, 1], [4, 9, 2, 4], [0, 26, 3, 1]], "coords": [[0, 0], [1, 0], [0, 3], [6, 9], [7, 10]]},
+    {"name": "室外剪影底色", "class": "ground", "projection": "void", "coords": [[1, 3]]},
+    {"name": "教堂石墙及斜接缝", "class": "wall", "projection": "facade", "rects": [[0, 5, 3, 3], [5, 5, 2, 4]], "depth": 0.5, "color": "#bbb2a2"},
+    {"name": "彩色玻璃高窗", "class": "panel", "projection": "facade", "rects": [[2, 8, 2, 3]], "light": "window"},
+    {"name": "壁柱及吊灯", "class": "panel", "projection": "facade", "rects": [[0, 8, 1, 3], [4, 5, 1, 3]], "coords": [[0, 27], [1, 27], [2, 27]], "light": "lamp"},
+    {"name": "祭坛神龛、金饰和石座", "class": "panel", "projection": "stack",
+      "rects": [[3, 16, 3, 4]], "complete_stamp": true, "foot_px": 32, "scale": 0.55, "anchor": 0.80},
+    {"name": "祷告长凳", "class": "panel", "projection": "stack", "rects": [[0, 18, 3, 2], [5, 23, 3, 2]], "scale": 0.79, "foot_px": 28, "depth": 0.38, "body_height": 0.56, "color": "#5a4334"},
+    {"name": "书架", "class": "panel", "projection": "stack", "rects": [[2, 21, 2, 2]], "scale": 0.79, "foot_px": 28, "depth": 0.34, "color": "#795c43"},
+    {"name": "餐桌及桌脚", "class": "panel", "projection": "furniture", "rects": [[0, 13, 3, 3]], "height": 0.77, "depth": 1.45, "front_px": 20, "color": "#8d704e"},
+    {"name": "烛台与供器", "class": "prop", "coords": [[7, 16], [7, 18], [7, 19]], "scale": 0.85, "light": "lamp"},
+    {"name": "立柱、座钟与盆栽", "class": "panel", "projection": "stack", "rects": [[6, 17, 1, 3], [6, 21, 1, 2], [6, 30, 1, 2]], "scale": 0.84, "foot_px": 28},
+    {"name": "空白或缺少图像的图块", "class": "ground", "projection": "overlay", "coords": [[3, 30], [6, 10]]}
+  ]
+}

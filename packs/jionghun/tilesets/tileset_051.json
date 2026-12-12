@@ -1,0 +1,24 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 51,
+  "name": "内 厕所",
+  "space": "interior",
+  "fallback": [
+    {"priority_min": 1, "passage_any": 15, "class": "panel"},
+    {"priority_min": 1, "class": "billboard"},
+    {"passage_all": 15, "class": "prop"},
+    {"class": "ground"}
+  ],
+  "autotiles": [
+    {"slot": 1, "name": "053-Wall01", "class": "wall", "projection": "sill", "height": 0.3, "color": "#959996", "void_color": "#20252c"},
+    {"slot": 2, "name": "JA-Wall01", "class": "wall", "projection": "sill", "height": 0.3, "color": "#bebebe", "void_color": "#37373c"},
+    {"slot": 3, "name": "052-Carpet02", "class": "ground"}
+  ],
+  "tiles": [
+    {"name": "卫生间地砖", "class": "ground", "projection": "overlay", "coords": [[1, 0], [4, 0], [5, 0], [6, 0], [0, 1], [4, 1], [5, 1], [6, 1]]},
+    {"name": "卫生间墙身及帷幔", "class": "wall", "projection": "building_wall", "rects": [[5, 2, 3, 2]], "height": 0.48, "side_tile": [6, 3], "roof_tile": [6, 2]},
+    {"name": "卫生间织锦挂饰和小窗", "class": "panel", "projection": "wall_mount", "coords": [[4, 2], [4, 5]]},
+    {"name": "卫生间壁灯", "class": "panel", "projection": "wall_mount", "coords": [[4, 3]], "light": "lamp"}
+  ]
+}

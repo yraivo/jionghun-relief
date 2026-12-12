@@ -1,0 +1,160 @@
+{
+  "GeneralUser-GS": {
+    "file": "gu.zip",
+    "licenses": [
+      "documentation/LICENSE.txt"
+    ],
+    "sha256": "197207fffaf7bad496a1d5d9a44b0edd16efe97d53db42afb6c73cdbdefb4484",
+    "url": "https://codeload.github.com/mrbumpy409/GeneralUser-GS/zip/684543d5e5efaef08d02be50dcda8d552478fa60"
+  },
+  "SDL": {
+    "file": "mkxp-z-SDL-d3ac4c3742a405e719071fc4f5a7ba8a125c76a1.zip",
+    "licenses": [
+      "LICENSE.txt"
+    ],
+    "sha256": "00e730e21515c8f6ba1281623b1e3625d55add25ab106f7d3a7142d0553afffb",
+    "url": "https://codeload.github.com/mkxp-z/SDL/zip/d3ac4c3742a405e719071fc4f5a7ba8a125c76a1"
+  },
+  "SDL_image": {
+    "file": "mkxp-z-SDL_image-d3c6d5963dbe438bcae0e2b6f3d7cfea23d02829.zip",
+    "licenses": [
+      "LICENSE.txt"
+    ],
+    "sha256": "69a6774cb781a6486653ddf603cd9a8598c3263747a08bfee2c170202a0e60f0",
+    "url": "https://codeload.github.com/mkxp-z/SDL_image/zip/d3c6d5963dbe438bcae0e2b6f3d7cfea23d02829"
+  },
+  "SDL_sound": {
+    "file": "mkxp-z-SDL_sound-cfb2533eb3bac3700015cbd87cc623bea1467239.zip",
+    "licenses": [
+      "LICENSE.txt"
+    ],
+    "sha256": "2067d072eb73d29828c77fe000f8727e850783275cd6554962c93202f8e533c0",
+    "url": "https://codeload.github.com/mkxp-z/SDL_sound/zip/cfb2533eb3bac3700015cbd87cc623bea1467239"
+  },
+  "SDL_ttf": {
+    "file": "mkxp-z-SDL_ttf-0d5909ee2f1c95770d7fe76eb2fbd66ece26a5bf.zip",
+    "licenses": [
+      "COPYING.txt"
+    ],
+    "sha256": "a87f7f7ab38d37510e18434ada0fadd363e529d2d3aa51a97d906f6952b19e3c",
+    "url": "https://codeload.github.com/mkxp-z/SDL_ttf/zip/0d5909ee2f1c95770d7fe76eb2fbd66ece26a5bf"
+  },
+  "fluidsynth": {
+    "file": "FluidSynth-fluidsynth-df432e151dcaf463b1ecc7e873803bfa19733fd3.zip",
+    "licenses": [
+      "LICENSE"
+    ],
+    "sha256": "9c1d822cc31647e203504ffe639b38d8be46f5b763ea415901ad8d75d6b430f7",
+    "url": "https://codeload.github.com/FluidSynth/fluidsynth/zip/df432e151dcaf463b1ecc7e873803bfa19733fd3"
+  },
+  "freetype2": {
+    "file": "mkxp-z-freetype2-4d8db130ea4342317581bab65fc96365ce806b77.zip",
+    "licenses": [
+      "LICENSE.TXT",
+      "docs/FTL.TXT"
+    ],
+    "sha256": "0a1c7bd6765ea51971c5c79275e42c610d57fa80b3ec845b78f7f15fcda0f047",
+    "url": "https://codeload.github.com/mkxp-z/freetype2/zip/4d8db130ea4342317581bab65fc96365ce806b77"
+  },
+  "libpng": {
+    "file": "pnggroup-libpng-2b978915d82377df13fcbb1fb56660195ded868a.zip",
+    "licenses": [
+      "LICENSE"
+    ],
+    "sha256": "c351a6e1da6daf9af0c15488fdcc73467afe0ca0a3bb4efa1d73b031ccb31571",
+    "url": "https://codeload.github.com/pnggroup/libpng/zip/2b978915d82377df13fcbb1fb56660195ded868a"
+  },
+  "mkxp-z": {
+    "file": "mkxp-z-826929eeb3ebc4b887c011604919217a790770f4.zip",
+    "licenses": [
+      "assets/LICENSE.mkxp-z-with-https.txt"
+    ],
+    "sha256": "619268e840b7bad17c2691a06714a8404bdd8606bc45f56e54747b9193d7b9f5",
+    "url": "https://codeload.github.com/mkxp-z/mkxp-z/zip/826929eeb3ebc4b887c011604919217a790770f4"
+  },
+  "ogg": {
+    "file": "xiph-ogg-be05b13e98b048f0b5a0f5fa8ce514d56db5f822.zip",
+    "licenses": [
+      "COPYING"
+    ],
+    "sha256": "18ec1d3e5ca3e910b8c86f0c35e35c1b36d6df2ba975d94f0bc46b6f5d001000",
+    "url": "https://codeload.github.com/xiph/ogg/zip/be05b13e98b048f0b5a0f5fa8ce514d56db5f822"
+  },
+  "openal-soft": {
+    "file": "kcat-openal-soft-dc7d7054a5b4f3bec1dc23a42fd616a0847af948.zip",
+    "licenses": [
+      "COPYING",
+      "LICENSE-pffft",
+      "fmt-11.1.1/LICENSE"
+    ],
+    "sha256": "6f75bcf2632db0ec57cb8c5d16f688468c5a0cbcac7c9fe48099e3cd9edf903c",
+    "url": "https://codeload.github.com/kcat/openal-soft/zip/dc7d7054a5b4f3bec1dc23a42fd616a0847af948"
+  },
+  "openssl": {
+    "file": "openssl-openssl-c3cc0f1386b0544383a61244a4beeb762b67498f.zip",
+    "licenses": [
+      "LICENSE.txt"
+    ],
+    "sha256": "282242753d2ce80ee76774868770b7e8e3b5ab359a6f6aecd8983b28fdef3dee",
+    "url": "https://codeload.github.com/openssl/openssl/zip/c3cc0f1386b0544383a61244a4beeb762b67498f"
+  },
+  "physfs": {
+    "file": "icculus-physfs-eb3383b532c5f74bfeb42ec306ba2cf80eed988c.zip",
+    "licenses": [
+      "LICENSE.txt"
+    ],
+    "sha256": "d9e2a06fd66d137746488ede78fae8c66782f9c6ca7955845f872ada4773259e",
+    "url": "https://codeload.github.com/icculus/physfs/zip/eb3383b532c5f74bfeb42ec306ba2cf80eed988c"
+  },
+  "pixman": {
+    "file": "pixman-0.42.2.tar.gz",
+    "licenses": [
+      "COPYING"
+    ],
+    "sha256": "ea1480efada2fd948bc75366f7c349e1c96d3297d09a3fe62626e38e234a625e",
+    "url": "https://www.cairographics.org/releases/pixman-0.42.2.tar.gz"
+  },
+  "ruby": {
+    "file": "mkxp-z-ruby-4d85560cf65938d7883a323bf553acad1faf5eae.zip",
+    "licenses": [
+      "BSDL",
+      "COPYING",
+      "LEGAL"
+    ],
+    "sha256": "89e12db3488cb1e9cc0ad2b7268d4109779a1bcc59b8739887c562bd0abf2150",
+    "url": "https://codeload.github.com/mkxp-z/ruby/zip/4d85560cf65938d7883a323bf553acad1faf5eae"
+  },
+  "theora": {
+    "file": "xiph-theora-28fd5ec77f0ad0e07a371cef1047828116f6bd8a.zip",
+    "licenses": [
+      "COPYING",
+      "LICENSE"
+    ],
+    "sha256": "02791717c167ecaac428c8f74d2e2b8e147ffa9369afb2bd00ad98b05b8a0d80",
+    "url": "https://codeload.github.com/xiph/theora/zip/28fd5ec77f0ad0e07a371cef1047828116f6bd8a"
+  },
+  "uchardet": {
+    "file": "uchardet-0.0.8.tar.xz",
+    "licenses": [
+      "COPYING"
+    ],
+    "sha256": "e97a60cfc00a1c147a674b097bb1422abd9fa78a2d9ce3f3fdcc2e78a34ac5f0",
+    "url": "https://www.freedesktop.org/software/uchardet/releases/uchardet-0.0.8.tar.xz"
+  },
+  "vorbis": {
+    "file": "xiph-vorbis-0657aee69dec8508a0011f47f3b69d7538e9d262.zip",
+    "licenses": [
+      "COPYING"
+    ],
+    "sha256": "a5860c54ebeebc5b90d922636fd48de13e5655be83a8426a98e853d241de61c2",
+    "url": "https://codeload.github.com/xiph/vorbis/zip/0657aee69dec8508a0011f47f3b69d7538e9d262"
+  },
+  "zlib": {
+    "file": "zlib132.zip",
+    "licenses": [
+      "LICENSE"
+    ],
+    "sha256": "31fd9fee98812abcf147d0e103bc4d2f983c35a8d7a807a328a299f3a74e0050",
+    "url": "https://codeload.github.com/madler/zlib/zip/refs/tags/v1.3.2"
+  }
+}

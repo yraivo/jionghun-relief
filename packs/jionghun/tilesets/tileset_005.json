@@ -1,0 +1,37 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 5,
+  "name": "0-桃源树林",
+  "space": "exterior",
+  "base_tile": [
+    0,
+    0
+  ],
+  "cutout_shadow_color": "#635c74",
+  "fallback": [
+    {"priority_min": 1, "class": "billboard"},
+    {"passage_all": 15, "class": "prop"},
+    {"class": "ground"}
+  ],
+  "autotiles": [
+    {"slot": 1, "name": "001-G_Water01-圆", "class": "water", "frames": 4, "fps": 5, "ripple": 0.039},
+    {"slot": 2, "name": "002-G_Shadow01", "class": "baked_shadow", "neutral_tile": [0, 0]},
+    {"slot": 3, "name": "003-G_Ground01", "class": "ground"},
+    {"slot": 4, "name": "001-G_Water01-圆2", "class": "water", "frames": 4, "fps": 5, "ripple": 0.039},
+    {"slot": 5, "name": "007-G_Undulation01", "class": "mass", "projection": "terrain", "height": 0.6, "side": {"slot": 5, "shape": 28, "pixels": [0, 0, 32, 32]}, "color": "#837457"},
+    {"slot": 6, "name": "Plants-Grass-CutGreen", "class": "ground"}
+  ],
+  "tiles": [
+    {"name": "林木与果树", "class": "billboard", "projection": "stack", "rects": [[0, 6, 4, 5], [4, 6, 4, 5], [1, 31, 4, 5]], "scale": 0.9, "foot_px": 28, "wind": 0.075, "clean_shadow": true, "complete_edges": true, "complete_stamp": true},
+    {"name": "古树完整树冠、树洞和树根", "class": "billboard", "projection": "stack", "rects": [[0, 15, 8, 10]], "scale": 0.94, "foot_px": 28, "wind": 0.054, "clean_shadow": true, "foot_row": 9, "complete_stamp": true},
+    {"name": "断木与路桩", "class": "prop", "projection": "stack", "rects": [[5, 3, 2, 1], [7, 3, 1, 2]], "scale": 0.79, "foot_px": 29},
+    {"name": "高花", "class": "billboard", "projection": "stack", "rects": [[5, 29, 3, 2]], "scale": 0.83, "foot_px": 29, "wind": 0.062},
+    {"name": "水草与落果", "class": "ground", "rects": [[1, 11, 3, 2], [1, 13, 2, 1]], "coords": [[0, 31], [0, 32]]},
+    {"name": "平铺地面、道路和边缘", "class": "ground", "projection": "overlay", "coords": [[0, 0]]},
+    {"name": "草丛和草地边缘", "class": "ground", "projection": "overlay", "coords": [[2, 2], [0, 3], [2, 3], [2, 4], [0, 36], [1, 36], [2, 36], [5, 36], [0, 37], [1, 37], [2, 37], [3, 37], [4, 37], [5, 37], [0, 38], [1, 38], [2, 38], [3, 38], [4, 38]]},
+    {"name": "空白或缺少图像的图块", "class": "ground", "projection": "overlay", "coords": [[7, 5]]},
+    {"name": "跨溪独木桥", "class": "ground", "projection": "deck", "rects": [[7, 12, 1, 3], [4, 12, 3, 1]]},
+    {"name": "溪水浮叶与草地碎屑", "class": "ground", "projection": "overlay", "coords": [[5, 1], [5, 2]]}
+  ]
+}

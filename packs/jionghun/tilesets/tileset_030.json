@@ -1,0 +1,333 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 30,
+  "name": "★外 海边（贪婪海岸2）",
+  "space": "exterior",
+  "fallback": [
+    {
+      "priority_min": 1,
+      "passage_any": 15,
+      "class": "panel"
+    },
+    {
+      "priority_min": 1,
+      "class": "billboard"
+    },
+    {
+      "passage_all": 15,
+      "class": "prop"
+    },
+    {
+      "class": "ground"
+    }
+  ],
+  "autotiles": [
+    {
+      "slot": 6,
+      "name": "017-Sa_Grass01",
+      "class": "ground"
+    },
+    {
+      "slot": 7,
+      "name": "045-Road02",
+      "class": "ground"
+    }
+  ],
+  "tiles": [
+    {
+      "name": "平铺地面、道路和边缘",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "沙滩、崖顶石面与草地边缘",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          7,
+          3
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          4,
+          9
+        ]
+      ]
+    },
+    {
+      "name": "阔叶树冠、枝干及根部",
+      "class": "billboard",
+      "projection": "stack",
+      "rects": [
+        [
+          4,
+          12,
+          4,
+          5
+        ]
+      ],
+      "foot_px": 26,
+      "wind": 0.12,
+      "complete_stamp": true,
+      "inset": 1.85,
+      "depth": 0.12,
+      "body_height": 0.46,
+      "color": "#696147"
+    },
+    {
+      "name": "红树林树冠与裸根",
+      "class": "billboard",
+      "projection": "stack",
+      "rects": [
+        [
+          4,
+          0,
+          1,
+          2
+        ],
+        [
+          5,
+          0,
+          1,
+          2
+        ]
+      ],
+      "wind": 0.08
+    },
+    {
+      "name": "空白或缺少图像的图块",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          7,
+          18
+        ]
+      ]
+    },
+    {
+      "name": "灰色海崖与洞口",
+      "class": "wall",
+      "projection": "cliff_face",
+      "side_tile": [
+        1,
+        6
+      ],
+      "roof_tile": [
+        1,
+        4
+      ],
+      "coords": [
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          3,
+          8
+        ],
+        [
+          0,
+          9
+        ],
+        [
+          3,
+          9
+        ],
+        [
+          0,
+          10
+        ],
+        [
+          2,
+          10
+        ],
+        [
+          3,
+          11
+        ],
+        [
+          3,
+          12
+        ],
+        [
+          0,
+          17
+        ],
+        [
+          1,
+          17
+        ],
+        [
+          2,
+          17
+        ],
+        [
+          0,
+          18
+        ],
+        [
+          1,
+          18
+        ],
+        [
+          2,
+          18
+        ]
+      ]
+    },
+    {
+      "name": "草顶海崖",
+      "class": "wall",
+      "projection": "cliff_face",
+      "side_tile": [
+        1,
+        6
+      ],
+      "roof_tile": [
+        0,
+        0
+      ],
+      "coords": [
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          7,
+          6
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          7,
+          7
+        ]
+      ]
+    },
+    {
+      "name": "海岸草顶过渡",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          5,
+          5
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          7,
+          5
+        ]
+      ]
+    }
+  ]
+}

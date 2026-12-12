@@ -1,0 +1,560 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 13,
+  "name": "★内 现代房间",
+  "space": "interior",
+  "fallback": [
+    {
+      "priority_min": 1,
+      "passage_any": 15,
+      "class": "panel"
+    },
+    {
+      "priority_min": 1,
+      "class": "billboard"
+    },
+    {
+      "passage_all": 15,
+      "class": "prop"
+    },
+    {
+      "class": "ground"
+    }
+  ],
+  "autotiles": [
+    {
+      "slot": 4,
+      "name": "052-Carpet02",
+      "class": "ground"
+    },
+    {
+      "slot": 5,
+      "name": "055-Wall03",
+      "class": "wall",
+      "projection": "sill",
+      "height": 0.3,
+      "color": "#beb391",
+      "void_color": "#3a3a3a"
+    },
+    {
+      "slot": 6,
+      "name": "JA-Wall01",
+      "class": "wall",
+      "projection": "sill",
+      "height": 0.3,
+      "color": "#bebebe",
+      "void_color": "#37373c"
+    }
+  ],
+  "tiles": [
+    {
+      "name": "室内地砖、地毯和讲堂地面",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          53
+        ],
+        [
+          4,
+          53
+        ],
+        [
+          2,
+          54
+        ],
+        [
+          4,
+          54
+        ],
+        [
+          7,
+          99
+        ],
+        [
+          4,
+          129
+        ],
+        [
+          6,
+          130
+        ],
+        [
+          2,
+          131
+        ],
+        [
+          3,
+          131
+        ],
+        [
+          6,
+          131
+        ],
+        [
+          2,
+          132
+        ],
+        [
+          3,
+          132
+        ],
+        [
+          6,
+          132
+        ],
+        [
+          2,
+          133
+        ],
+        [
+          3,
+          133
+        ],
+        [
+          6,
+          133
+        ],
+        [
+          0,
+          183
+        ],
+        [
+          1,
+          185
+        ]
+      ]
+    },
+    {
+      "name": "室内墙面和装饰线",
+      "class": "wall",
+      "projection": "facade",
+      "coords": [
+        [
+          0,
+          111
+        ],
+        [
+          1,
+          111
+        ],
+        [
+          2,
+          111
+        ],
+        [
+          3,
+          111
+        ]
+      ]
+    },
+    {
+      "name": "书架和储物柜",
+      "class": "panel",
+      "projection": "stack",
+      "rects": [
+        [
+          0,
+          25,
+          4,
+          2
+        ],
+        [
+          2,
+          179,
+          4,
+          4
+        ]
+      ],
+      "foot_px": 29,
+      "wind": 0
+    },
+    {
+      "name": "空白或缺少图像的图块",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          2,
+          57
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          5,
+          111
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          7,
+          1
+        ]
+      ]
+    },
+    {
+      "name": "木质会议桌和办公桌",
+      "class": "ground",
+      "projection": "tabletop",
+      "rects": [
+        [
+          4,
+          11,
+          3,
+          3
+        ],
+        [
+          3,
+          86,
+          1,
+          3
+        ],
+        [
+          5,
+          160,
+          3,
+          3
+        ],
+        [
+          7,
+          168,
+          1,
+          3
+        ],
+        [
+          1,
+          194,
+          1,
+          3
+        ],
+        [
+          2,
+          195,
+          3,
+          2
+        ]
+      ],
+      "height": 0.78,
+      "side_tile": [
+        6,
+        162
+      ],
+      "front_px": 14,
+      "color": "#815d3f"
+    },
+    {
+      "name": "拼接会议桌",
+      "class": "ground",
+      "projection": "tabletop",
+      "rects": [
+        [
+          0,
+          43,
+          6,
+          3
+        ]
+      ],
+      "height": 0.79,
+      "side_tile": [
+        2,
+        44
+      ],
+      "front_px": 14,
+      "color": "#815d3f"
+    },
+    {
+      "name": "带办公用品的灰色工作台",
+      "class": "ground",
+      "projection": "tabletop",
+      "rects": [
+        [
+          0,
+          137,
+          8,
+          3
+        ],
+        [
+          0,
+          207,
+          8,
+          2
+        ]
+      ],
+      "height": 0.8,
+      "side_tile": [
+        1,
+        139
+      ],
+      "front_px": 14,
+      "color": "#666768"
+    },
+    {
+      "name": "玻璃茶几",
+      "class": "ground",
+      "projection": "tabletop",
+      "rects": [
+        [
+          7,
+          45,
+          1,
+          3
+        ]
+      ],
+      "height": 0.58,
+      "side_tile": [
+        7,
+        47
+      ],
+      "front_px": 14,
+      "color": "#5f5346"
+    },
+    {
+      "name": "补齐浅色墙面和蓝色墙裙",
+      "class": "wall",
+      "projection": "building_wall",
+      "rects": [
+        [
+          5,
+          34,
+          3,
+          2
+        ],
+        [
+          0,
+          100,
+          8,
+          6
+        ],
+        [
+          4,
+          209,
+          4,
+          3
+        ]
+      ],
+      "coords": [
+        [
+          1,
+          210
+        ],
+        [
+          1,
+          211
+        ]
+      ],
+      "side_tile": [
+        1,
+        104
+      ],
+      "roof_tile": [
+        7,
+        99
+      ]
+    },
+    {
+      "name": "灰色空办公桌",
+      "class": "ground",
+      "projection": "tabletop",
+      "rects": [
+        [
+          0,
+          134,
+          4,
+          3
+        ]
+      ],
+      "height": 0.8,
+      "side_tile": [
+        1,
+        136
+      ],
+      "front_px": 14,
+      "color": "#666768"
+    },
+    {
+      "name": "壁钟和挂画",
+      "class": "panel",
+      "projection": "wall_mount",
+      "coords": [
+        [
+          3,
+          77
+        ],
+        [
+          4,
+          77
+        ],
+        [
+          5,
+          77
+        ],
+        [
+          5,
+          78
+        ],
+        [
+          6,
+          78
+        ],
+        [
+          7,
+          78
+        ]
+      ]
+    },
+    {
+      "name": "现代办公楼上行楼梯",
+      "class": "ground",
+      "projection": "stairs",
+      "side_tile": [
+        1,
+        113
+      ],
+      "height": 0.92,
+      "coords": [
+        [
+          1,
+          96
+        ],
+        [
+          2,
+          96
+        ],
+        [
+          1,
+          97
+        ],
+        [
+          2,
+          97
+        ],
+        [
+          0,
+          112
+        ],
+        [
+          1,
+          112
+        ],
+        [
+          2,
+          112
+        ],
+        [
+          3,
+          112
+        ],
+        [
+          4,
+          112
+        ],
+        [
+          5,
+          112
+        ],
+        [
+          0,
+          113
+        ],
+        [
+          1,
+          113
+        ],
+        [
+          2,
+          113
+        ],
+        [
+          3,
+          113
+        ],
+        [
+          4,
+          113
+        ],
+        [
+          5,
+          113
+        ],
+        [
+          0,
+          114
+        ],
+        [
+          1,
+          114
+        ],
+        [
+          2,
+          114
+        ],
+        [
+          3,
+          114
+        ],
+        [
+          4,
+          114
+        ],
+        [
+          5,
+          114
+        ]
+      ]
+    },
+    {
+      "name": "下行楼梯井口",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          3,
+          96
+        ],
+        [
+          4,
+          96
+        ],
+        [
+          5,
+          96
+        ],
+        [
+          3,
+          97
+        ],
+        [
+          4,
+          97
+        ],
+        [
+          5,
+          97
+        ]
+      ]
+    },
+    {"name": "课桌桌面与桌脚", "class": "panel", "projection": "stack", "rects": [[6, 128, 1, 2]], "foot_px": 32, "scale": 0.74, "wind": 0},
+    {"name": "教室木地板、踢边与地毯", "class": "ground", "projection": "overlay",
+      "coords": [
+        [1, 47],
+        [0, 48], [1, 48], [2, 48],
+        [0, 49], [1, 49], [2, 49],
+        [0, 50], [1, 50], [2, 50]
+      ]
+    }
+  ]
+}

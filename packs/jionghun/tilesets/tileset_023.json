@@ -1,0 +1,65 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 23,
+  "name": "外 杜王町",
+  "space": "exterior",
+  "fallback": [
+    {"priority_min": 1, "passage_any": 15, "class": "panel"},
+    {"priority_min": 1, "class": "billboard"},
+    {"passage_all": 15, "class": "prop"},
+    {"class": "ground"}
+  ],
+  "autotiles": [
+    {"slot": 1, "name": "045-Road02", "class": "ground"},
+    {"slot": 3, "name": "Plants-Grass-CutGreen", "class": "ground"},
+    {"slot": 4, "name": "003-G_Ground01", "class": "ground"},
+    {"slot": 5, "name": "047-Flower01", "class": "ground"}
+  ],
+  "tiles": [
+    {"name": "平铺地面、道路和边缘", "class": "ground", "projection": "overlay", "coords": [[0, 0]]},
+    {"name": "杜王町路面、踏步和低矮花草", "class": "ground", "projection": "overlay", "coords": [[1, 0], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [7, 2], [0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [3, 9], [4, 9], [3, 10], [4, 10], [0, 12], [1, 12], [2, 12], [0, 13], [1, 13], [2, 13], [0, 14], [1, 14], [2, 14], [0, 64]]},
+    {"name": "石墙和低矮围合", "class": "wall", "projection": "facade", "coords": [[0, 4], [1, 4], [2, 4], [1, 5], [5, 8], [6, 8], [7, 8], [5, 9], [6, 9], [7, 9], [5, 10], [6, 10], [7, 10], [5, 11], [6, 11], [7, 11], [6, 25], [7, 25], [6, 26], [0, 28], [1, 28], [2, 28], [0, 44], [1, 44], [2, 44], [5, 44], [6, 44], [0, 45], [1, 45], [2, 45], [5, 45], [1, 46], [5, 46], [0, 47], [1, 47], [2, 47], [4, 47]]},
+    {"name": "树冠、枝干及根部", "class": "billboard", "projection": "stack", "rects": [[0, 76, 3, 5]], "foot_px": 26, "wind": 0.12},
+    {"name": "街道路灯灯头、灯杆和底座", "class": "panel", "projection": "stack",
+      "rects": [[0, 48, 1, 4], [0, 102, 1, 4]], "aliases": [{"coord": [2, 103], "as": [0, 105]}],
+      "complete_stamp": true, "foot_px": 32, "anchor": 0.56, "scale": 0.73, "light": "lamp"},
+    {"name": "空白或缺少图像的图块", "class": "ground", "projection": "overlay", "coords": [[3, 75], [6, 4], [6, 13], [7, 4], [7, 102]]},
+    {"name": "道路边缘和门前台阶", "class": "ground", "projection": "overlay", "coords": [[0, 42], [1, 42], [5, 42], [6, 42], [0, 43], [1, 43], [5, 43], [6, 43], [1, 64], [2, 64], [3, 64], [1, 65], [2, 65], [3, 65]]},
+    {"name": "窗框和花窗", "class": "panel", "projection": "facade", "coords": [[0, 32], [1, 32], [0, 33], [1, 33], [2, 35], [3, 36], [5, 36], [6, 36], [7, 36], [3, 37], [5, 37], [6, 37], [7, 37]], "light": "window"},
+    {"name": "木长凳", "class": "panel", "projection": "stack", "rects": [[2, 48, 2, 2], [2, 50, 2, 2]], "foot_px": 27, "wind": 0},
+    {"name": "半透明投影阴影", "class": "baked_shadow", "projection": "overlay", "coords": [[0, 1], [1, 1], [7, 17], [4, 18]]},
+    {"name": "洋房红蓝瓦坡面", "class": "mass", "projection": "roof_slope", "coords": [[0, 19], [1, 19], [2, 19], [0, 20], [1, 20], [2, 20], [5, 19], [6, 19], [7, 19], [5, 20], [6, 20], [7, 20], [3, 19], [4, 19], [3, 20], [4, 20]], "roof_axis": "flat"},
+    {"name": "红瓦山墙后坡", "class": "mass", "projection": "roof_slope", "coords": [[0, 18], [2, 18]], "roof_axis": "flat", "roof_tile": [1, 19]},
+    {"name": "青瓦山墙后坡", "class": "mass", "projection": "roof_slope", "coords": [[5, 18], [7, 18]], "roof_axis": "flat", "roof_tile": [6, 19]},
+    {"name": "灰石平屋顶", "class": "mass", "projection": "roof_slope", "coords": [[1, 18], [6, 18], [0, 25], [1, 25], [2, 25], [0, 26], [1, 26], [2, 26], [0, 27], [1, 27], [2, 27], [3, 25], [4, 25], [3, 26], [4, 26], [3, 27], [4, 27]], "roof_axis": "flat"},
+    {"name": "洋房正面砖墙", "class": "wall", "projection": "building_wall", "coords": [[0, 21], [1, 21], [2, 21], [3, 21], [4, 21], [5, 21], [6, 21], [7, 21], [0, 22], [1, 22], [2, 22], [3, 22], [4, 22], [5, 22], [6, 22], [7, 22], [0, 23], [1, 23], [2, 23], [3, 23], [4, 23], [5, 23], [6, 23], [7, 23], [0, 24], [1, 24], [2, 24], [3, 24], [4, 24], [5, 24], [6, 24], [7, 24]], "side_tile": [1, 22]},
+    {"name": "金属烟囱和风向标", "class": "prop", "projection": "fixture", "coords": [[3, 18], [4, 17], [3, 38], [7, 34], [7, 35], [2, 37]], "roof_mount": true},
+    {"name": "静灵廷六格阔叶老树", "class": "billboard", "projection": "stack", "rects": [[0, 81, 6, 6]], "complete_stamp": true, "foot_px": 26, "wind": 0.12},
+    {"name": "木爬梯与铁梯", "class": "panel", "projection": "ladder", "rects": [[4, 61, 1, 3], [5, 69, 1, 2], [7, 93, 1, 3]]},
+    {"name": "广场圆形石砌花坛", "class": "ground", "projection": "planter", "rects": [[0, 92, 5, 4], [2, 62, 2, 2]], "side_tile": [6, 9], "height": 0.32},
+    {"name": "石砌花箱", "class": "ground", "projection": "low_box", "rects": [[4, 54, 2, 2], [4, 57, 1, 2]], "depth": 0.48, "body_height": 1.0, "color": "#7e8178", "foot_px": 30},
+    {"name": "石砌井口", "class": "ground", "projection": "planter", "rects": [[7, 75, 1, 1]], "side_tile": [6, 9], "height": 0.36},
+    {"name": "木箱", "class": "prop", "projection": "low_box", "rects": [[3, 29, 1, 2], [4, 34, 1, 2], [5, 34, 1, 2], [6, 34, 1, 2]], "depth": 0.62, "body_height": 0.56, "color": "#805c42", "foot_px": 32},
+    {"name": "木桶", "class": "prop", "projection": "low_box", "rects": [[3, 40, 1, 1], [4, 40, 1, 1], [4, 42, 1, 1]], "depth": 0.55, "body_height": 0.5, "color": "#76553a", "foot_px": 32, "bevel": 0.25},
+    {"name": "金属垃圾桶", "class": "prop", "projection": "low_box", "rects": [[5, 15, 1, 1], [5, 16, 1, 2], [6, 16, 1, 2], [0, 58, 1, 2], [1, 58, 1, 1]], "depth": 0.42, "body_height": 0.79, "color": "#555e54", "foot_px": 32, "bevel": 0.24},
+    {"name": "红色立柱邮箱", "class": "prop", "projection": "low_box", "rects": [[5, 61, 1, 2]], "depth": 0.2, "body_height": 0.96, "color": "#9b332d", "foot_px": 28, "foot_row": 2, "aliases": [{"coord": [5, 63], "as": [5, 62]}], "bevel": 0.27},
+    {"name": "红色墙挂邮箱", "class": "prop", "projection": "wall_mount", "coords": [[6, 49], [7, 48]], "depth": 0.16, "body_height": 0.18, "color": "#a13228"},
+    {"name": "露台石栏杆", "class": "panel", "projection": "stack", "rects": [[5, 28, 1, 2], [6, 28, 1, 2], [7, 28, 1, 2]], "scale": 0.41, "foot_px": 31, "anchor": 0.83},
+    {"name": "露台侧栏杆", "class": "panel", "projection": "rail", "coords": [[5, 26], [7, 26], [5, 27], [7, 27]], "scale": 0.47, "color": "#bab6aa"},
+    {"name": "庭园铁艺椅", "class": "panel", "projection": "stack", "rects": [[4, 52, 1, 2], [5, 52, 1, 2], [6, 52, 1, 2], [7, 52, 1, 2]], "scale": 0.56, "foot_px": 29},
+    {"name": "庭园圆桌和桌上餐食", "class": "panel", "projection": "stack",
+      "rects": [[0, 52, 2, 2], [2, 52, 2, 2]], "complete_stamp": true, "scale": 0.59, "foot_px": 29, "anchor": 0.72},
+    {"name": "庭院盆栽与露台花盆", "class": "billboard", "projection": "stack", "rects": [[6, 85, 2, 2], [0, 61, 2, 3]], "scale": 0.62, "foot_px": 29},
+    {"name": "小花钵和鸟笼", "class": "prop", "projection": "band", "coords": [[2, 58], [7, 61], [7, 5]], "scale": 0.64},
+    {"name": "庭院晾衣架", "class": "panel", "projection": "stack", "rects": [[5, 64, 3, 2], [4, 66, 4, 2]], "scale": 0.67, "foot_px": 31},
+    {"name": "石井和提水架", "class": "prop", "projection": "low_box", "rects": [[6, 93, 1, 3]], "depth": 0.37, "body_height": 1.14, "color": "#827e72", "foot_px": 27},
+    {"name": "街道路缘、石阶踏面与路灯光斑", "class": "ground", "projection": "overlay",
+      "coords": [
+        [0, 65],
+         [1, 103], [3, 103],
+        [1, 104], [2, 104], [3, 104]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 33,
+  "name": "内 阁纳库",
+  "space": "interior",
+  "fallback": [
+    {"priority_min": 1, "passage_any": 15, "class": "panel"},
+    {"priority_min": 1, "class": "billboard"},
+    {"passage_all": 15, "class": "prop"},
+    {"class": "ground"}
+  ],
+  "autotiles": [
+    {"slot": 1, "name": "JA-Wall01", "class": "wall", "projection": "sill", "height": 0.3, "color": "#bebebe", "void_color": "#37373c"}
+  ],
+  "tiles": [
+    {"name": "机库地面、钢梯及检修栈道", "class": "ground", "projection": "overlay", "coords": [[0, 0], [2, 0], [3, 0], [0, 1], [2, 1], [3, 1], [4, 1], [0, 2], [2, 2], [0, 3], [0, 4], [2, 4], [3, 4], [2, 5], [3, 5], [3, 11], [4, 11], [5, 11], [3, 12], [4, 12], [3, 13]]},
+    {"name": "机库机械立面", "class": "wall", "projection": "facade", "coords": [[0, 8], [1, 8], [0, 9], [1, 9], [0, 10], [1, 10], [2, 10], [3, 10], [4, 10], [0, 11], [1, 11], [2, 11], [1, 12], [2, 12], [6, 5], [7, 5], [6, 6], [7, 6]]},
+    {"name": "机库三段门框与遮光门洞", "class": "panel", "projection": "stack", "rects": [[2, 7, 3, 3]], "complete_stamp": true, "foot_px": 30, "scale": 0.65, "anchor": 0.67},
+    {"name": "空白或缺少图像的图块", "class": "ground", "projection": "overlay", "coords": [[0, 19], [0, 44], [1, 44], [5, 44]]}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/map",
+  "schema_version": 1,
+  "map_id": 84,
+  "tileset_id": 29,
+  "fixtures": [
+    {"cell": [23,41,1], "position": [23.5,2.0,43.798], "size": [1,1]},
+    {"cell": [23,45,1], "position": [23.5,-0.5,43.798], "size": [1,1]},
+    {"cell": [23,46,1], "position": [23.5,-1.5,43.798], "size": [1,1]}
+  ]
+}

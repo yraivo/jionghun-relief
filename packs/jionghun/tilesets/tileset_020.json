@@ -1,0 +1,213 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 20,
+  "name": "外 海底",
+  "space": "exterior",
+  "fallback": [
+    {
+      "priority_min": 1,
+      "passage_any": 15,
+      "class": "panel"
+    },
+    {
+      "priority_min": 1,
+      "class": "billboard"
+    },
+    {
+      "passage_all": 15,
+      "class": "prop"
+    },
+    {
+      "class": "ground"
+    }
+  ],
+  "autotiles": [
+    {
+      "slot": 1,
+      "name": "016-Sa_Shadow01",
+      "class": "baked_shadow",
+      "neutral_tile": [
+        0,
+        0
+      ]
+    }
+  ],
+  "tiles": [
+    {
+      "name": "海底沙地及崖顶沙缘",
+      "class": "ground",
+      "projection": "overlay",
+      "rects": [
+        [
+          3,
+          0,
+          3,
+          2
+        ]
+      ],
+      "coords": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          1,
+          4
+        ]
+      ]
+    },
+    {
+      "name": "海底石笋和珊瑚状岩簇",
+      "class": "panel",
+      "projection": "stack",
+      "rects": [
+        [
+          0,
+          7,
+          3,
+          6
+        ],
+        [
+          3,
+          7,
+          1,
+          4
+        ],
+        [
+          4,
+          7,
+          1,
+          3
+        ],
+        [
+          3,
+          11,
+          2,
+          3
+        ],
+        [
+          5,
+          11,
+          3,
+          6
+        ],
+        [
+          0,
+          13,
+          3,
+          4
+        ],
+        [
+          0,
+          20,
+          6,
+          3
+        ]
+      ],
+      "foot_px": 29
+    },
+    {
+      "name": "两叶水草",
+      "class": "billboard",
+      "projection": "stack",
+      "rects": [
+        [
+          2,
+          4,
+          1,
+          1
+        ]
+      ],
+      "wind": 0.06
+    },
+    {
+      "name": "海底高岩壁与海洞口",
+      "class": "wall",
+      "projection": "cliff_face",
+      "side_tile": [
+        4,
+        3
+      ],
+      "roof_tile": [
+        4,
+        1
+      ],
+      "coords": [
+        [
+          6,
+          0
+        ],
+        [
+          7,
+          0
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          5,
+          4
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ]
+    },
+    {"name": "海底砂地碎屑", "class": "ground", "projection": "overlay", "coords": [[2, 2], [2, 3]]}
+  ]
+}

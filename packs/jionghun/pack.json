@@ -1,0 +1,84 @@
+{
+  "$schema": "../hd2dpack.schema.json#/$defs/pack",
+  "schema_version": 1,
+  "game_id": "jionghun",
+  "title": "囧魂",
+  "source_format": "rgss1",
+  "capabilities": {"native_menu": true, "native_battle": true, "jionghun_rules": true},
+  "dialogue": {"speaker_var": "$mes_name", "require_name_window": true, "bracket_speaker": true},
+  "landmarks": {
+    "3": "木屋外", "5": "桃源巨树", "7": "教堂外", "11": "友引森林南", "12": "友引森林北",
+    "14": "友引镇", "58": "江户村", "84": "宫殿", "101": "商业街", "134": "圣域",
+    "182": "骰子棋小游戏：经典 RGSS 画面保留棋盘与事件交互",
+    "184": "沙奇小游戏：经典 RGSS 画面保留棋盘与事件交互",
+    "265": "夜晚的杜王町"
+  },
+  "maps": [2, 3, 4, 5, 6, 7, 8, 168, 9],
+  "classic_only_maps": [182, 184],
+  "start_map": 3,
+  "composite_events": [
+    {
+      "map_id": 5, "root_event": 71, "x": 21, "y": 21,
+      "page_index": 1, "character_name": "龙猫", "direction": 4, "pattern": 0,
+      "members": [
+        {"event_id": 72, "dx": 0, "dy": -2, "pixel_offset": [0, -64],
+         "page_index": 1, "character_name": "龙猫", "direction": 2, "pattern": 0}
+      ]
+    }
+  ],
+  "room_camera": {
+    "enabled": true, "pitch": 32, "fov": 27.5, "transition_seconds": 0.30,
+    "maps": {
+      "2": {"floor_cells": [[12, 4]], "merge": [[[9, 7], [13, 10]]]},
+      "22": {"min_distance": 14.8, "max_distance": 16.5, "portals": [
+        {"cells": [[8, 5]], "door_event": 17, "context": true},
+        {"cells": [[17, 5]], "door_event": 11, "context": true},
+        {"cells": [[4, 9], [4, 10], [4, 11]], "door_event": 6, "context": true}
+      ]},
+      "147": {"pitch": 42, "merge": [[[24, 43], [23, 48]]]},
+      "148": {"pitch": 43},
+      "220": {"portals": [{"cells": [[11, 7], [12, 7], [13, 7]]}], "merge": [[[7, 5], [20, 5]]]},
+      "269": {"min_distance": 10.5, "target_offset": [0.65, 0]}
+    }
+  },
+  "captures": [
+    {"map_id": 3, "state": "day", "file": "map_003_day.png"},
+    {"map_id": 3, "state": "night", "file": "map_003_night.png"},
+    {"map_id": 3, "state": "day", "pose": "occlusion", "file": "map_003_tree_occlusion.png"},
+    {"map_id": 2, "state": "day", "file": "map_002_day.png"},
+    {"map_id": 2, "state": "night", "file": "map_002_night.png"},
+    {"map_id": 4, "state": "day", "cell": [10,33], "camera": {"target": [10.6,0.8,29.7]}, "file": "map_004_forest_south.png"},
+    {"map_id": 5, "state": "day", "cell": [19,42], "camera": {"target": [18.9,0.85,39.6]}, "file": "map_005_forest.png"},
+    {"map_id": 6, "state": "day", "cell": [22,10], "camera": {"target": [21.5,0.85,8.7]}, "file": "map_006_forest_northeast.png"},
+    {"map_id": 7, "state": "day", "cell": [13,10], "camera": {"target": [13.5,2.2,9.5], "distance": 32, "yaw": 4}, "file": "map_007_cathedral_ext.png"},
+    {"map_id": 7, "state": "night", "cell": [13,10], "camera": {"target": [13.5,2.2,9.5], "distance": 32, "yaw": 4}, "file": "map_007_cathedral_ext_night.png"},
+    {"map_id": 8, "state": "day", "cell": [9,14], "camera": {"target": [9.7,0.95,9.0], "distance": 25, "yaw": 2}, "file": "map_008_cathedral_int.png"},
+    {"map_id": 168, "state": "day", "cell": [8,11], "camera": {"target": [10.2,0.8,7.3], "distance": 21, "yaw": -3}, "file": "map_168_cathedral_room.png"},
+    {"map_id": 9, "state": "day", "cell": [9,11], "camera": {"target": [10.0,0.75,8.6]}, "file": "map_009_grassland.png"}
+  ],
+  "camera": {
+    "pitch": 32.5, "yaw": 3, "fov": 28, "distance": 26,
+    "clear_radius": 4.2, "near_transition": 4.5, "far_transition": 7.5, "blur": 0.069
+  },
+  "transition_seconds": 1.65,
+  "environment": {
+    "day": {
+      "ambient": "#f1f2df", "ambient_energy": 0.53,
+      "sun": "#fff1d8", "sun_energy": 1.14, "sun_direction": [0.68, -0.91, -0.62],
+      "sky": "#90b8c8", "fog": "#82b9bd", "fog_density": 0.005, "exposure": 0.91,
+      "shadow": 0.68, "water": "#80acac", "fireflies": 0
+    },
+    "dusk": {
+      "ambient": "#d0b4bf", "ambient_energy": 0.48,
+      "sun": "#ffb576", "sun_energy": 0.86, "sun_direction": [0.74, -0.5, -0.64],
+      "sky": "#786085", "fog": "#7ea8b7", "fog_density": 0.0085, "exposure": 0.98,
+      "shadow": 0.33, "water": "#b88e9b", "fireflies": 0.45
+    },
+    "night": {
+      "ambient": "#76adc6", "ambient_energy": 0.38,
+      "sun": "#a6c9ed", "sun_energy": 0.39, "sun_direction": [-0.53, -0.79, -0.60],
+      "sky": "#132841", "fog": "#193b50", "fog_density": 0.014, "exposure": 1.01,
+      "shadow": 0, "water": "#7daebd", "fireflies": 1
+    }
+  }
+}

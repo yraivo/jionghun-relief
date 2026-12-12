@@ -1,0 +1,7 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/map",
+  "schema_version": 1,
+  "map_id": 11,
+  "tileset_id": 4,
+  "water_outlets": ["east", "south"]
+}

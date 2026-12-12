@@ -1,0 +1,33 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 1,
+  "name": "001-Grassland01",
+  "space": "exterior",
+  "base_tile": [
+    0,
+    0
+  ],
+  "fallback": [
+    {"priority_min": 1, "class": "billboard"},
+    {"passage_all": 15, "class": "prop"},
+    {"class": "ground"}
+  ],
+  "autotiles": [
+    {"slot": 1, "name": "001-G_Water01-圆", "class": "water", "frames": 4, "fps": 5, "ripple": 0.039},
+    {"slot": 3, "name": "003-G_Ground01", "class": "ground"},
+    {"slot": 4, "name": "008-G_Undulation02", "class": "mass", "projection": "terrain", "height": 0.6, "side": {"slot": 4, "shape": 28, "pixels": [0, 0, 32, 32]}, "color": "#88765e"},
+    {"slot": 5, "name": "007-G_Undulation01", "class": "mass", "projection": "terrain", "height": 0.6, "side": {"slot": 5, "shape": 28, "pixels": [0, 0, 32, 32]}, "color": "#917c5f"},
+    {"slot": 6, "name": "042-Ground02", "class": "ground"},
+    {"slot": 7, "name": "006-G_Road02", "class": "ground"}
+  ],
+  "tiles": [
+    {"name": "深草边缘", "class": "ground", "projection": "overlay", "rects": [[0, 2, 5, 3]]},
+    {"name": "树冠、枯枝和树干", "class": "billboard", "projection": "stack", "rects": [[0, 5, 4, 5], [4, 5, 4, 5]], "scale": 0.89, "foot_px": 29, "wind": 0.065, "complete_edges": true},
+    {"name": "树桩和木柱", "class": "prop", "coords": [[4, 0], [4, 1], [6, 2], [7, 3]], "scale": 0.84},
+    {"name": "野花与阔叶", "class": "billboard", "coords": [[6, 0], [7, 0], [6, 1], [7, 1], [7, 2]], "scale": 0.68, "wind": 0.035},
+    {"name": "平铺地面、道路和边缘", "class": "ground", "projection": "overlay", "coords": [[0, 0]]},
+    {"name": "帐篷及支绳", "class": "prop", "projection": "stack", "rects": [[0, 13, 5, 5]], "foot_px": 29, "scale": 0.73},
+    {"name": "透明占位", "class": "ground", "projection": "overlay", "coords": [[5, 4], [6, 16], [6, 17], [7, 16]]}
+  ]
+}

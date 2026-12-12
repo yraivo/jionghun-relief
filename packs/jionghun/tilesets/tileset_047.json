@@ -1,0 +1,45 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 47,
+  "name": "内 WONDERLAND",
+  "space": "interior",
+  "fallback": [
+    {"priority_min": 1, "passage_any": 15, "class": "panel"},
+    {"priority_min": 1, "class": "billboard"},
+    {"passage_all": 15, "class": "prop"},
+    {"class": "ground"}
+  ],
+  "autotiles": [
+    {"slot": 7, "name": "shiro_atmp005a", "class": "wall", "projection": "sill", "height": 0.3, "color": "#89988e", "void_color": "#000000"}
+  ],
+  "tiles": [
+    {"name": "室内石地、台阶和地毯", "class": "ground", "projection": "overlay", "coords": [[0, 103], [1, 103], [2, 103], [3, 103], [4, 103], [5, 103], [1, 104], [2, 104], [3, 104], [4, 104]]},
+    {"name": "空白或缺少图像的图块", "class": "ground", "projection": "overlay", "coords": [[0, 98], [2, 34], [2, 35], [2, 98], [3, 94], [3, 95]]},
+    {"name": "宽楼梯与过渡踏步", "class": "ground", "projection": "overlay", "coords": [[5, 71], [6, 71], [4, 72], [5, 72], [6, 72], [4, 73], [5, 73], [6, 73], [4, 74], [5, 74], [6, 74]]},
+    {"name": "走廊书柜", "class": "panel", "projection": "stack", "rects": [[4, 71, 1, 1]], "foot_px": 29, "wind": 0},
+    {"name": "米白壁纸、绿裙墙和嵌窗", "class": "wall", "projection": "building_wall", "rects": [[0, 4, 4, 3]], "side_tile": [1, 5], "roof_tile": [1, 4]},
+    {"name": "蓝胡子家石墙与踢脚线", "class": "wall", "projection": "building_wall", "rects": [[5, 3, 3, 1], [5, 5, 3, 1]], "side_tile": [6, 3], "roof_tile": [6, 5]},
+    {"name": "监狱灰石墙", "class": "wall", "projection": "building_wall", "rects": [[3, 49, 3, 3]], "side_tile": [4, 49], "roof_tile": [4, 50]},
+    {"name": "大厅石墙和嵌门", "class": "wall", "projection": "building_wall", "rects": [[1, 87, 1, 3], [5, 87, 2, 3]], "side_tile": [1, 88], "roof_tile": [1, 87]},
+    {"name": "红色护墙和走廊装饰线", "class": "wall", "projection": "building_wall", "rects": [[4, 53, 4, 2], [0, 64, 4, 3]], "side_tile": [1, 65], "roof_tile": [1, 64]},
+    {"name": "监狱铁栏杆和锁链", "class": "panel", "projection": "stack", "rects": [[0, 83, 5, 2], [7, 82, 1, 2]], "foot_px": 28, "wind": 0},
+    {"name": "带顶板的书架与柜子", "class": "panel", "projection": "stack", "rects": [[0, 15, 1, 3], [1, 15, 1, 3], [2, 15, 1, 3], [3, 15, 1, 3], [4, 15, 1, 3], [0, 18, 3, 3], [5, 61, 1, 3]], "foot_px": 30, "wind": 0, "depth": 0.29, "body_height": 0.78, "color": "#614936", "scale": 0.77},
+    {"name": "长方餐桌、边桌和窄长工作台", "class": "ground", "projection": "tabletop", "rects": [[5, 15, 3, 3], [7, 12, 1, 3], [7, 23, 1, 4], [6, 61, 2, 3]], "height": 0.77, "side_tile": [6, 17], "front_px": 14, "color": "#815d3f"},
+    {"name": "蓝被单人床", "class": "panel", "projection": "furniture", "rects": [[2, 22, 1, 3]], "height": 0.48, "depth": 1.85, "front_px": 23, "color": "#765036", "headboard": true},
+    {"name": "侧面货架与木箱", "class": "panel", "projection": "stack", "rects": [[3, 18, 1, 4], [5, 34, 2, 4], [3, 34, 1, 3]], "foot_px": 28, "scale": 0.59, "wind": 0},
+    {"name": "大厅红布小桌", "class": "ground", "projection": "tabletop", "rects": [[0, 75, 3, 3]], "side_tile": [1, 77], "height": 0.62, "front_px": 8, "color": "#573c34"},
+    {"name": "灰石楼梯", "class": "ground", "projection": "stairs", "rects": [[7, 40, 1, 2]], "side_tile": [7, 40], "height": 1.1},
+    {"name": "棋格地砖与地毯绣边", "class": "ground", "projection": "overlay",
+      "coords": [
+        [0, 42], [1, 42], [4, 42],
+        [5, 57], [6, 57],
+        [5, 58], [6, 58],
+        [5, 79], [6, 79], [7, 79],
+        [5, 80], [6, 80], [7, 80],
+        [5, 81], [6, 81], [7, 81],
+        [0, 102], [1, 102], [2, 102], [3, 102], [4, 102], [5, 102]
+      ]
+    }
+  ]
+}

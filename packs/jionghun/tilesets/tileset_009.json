@@ -1,0 +1,120 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 9,
+  "name": "内 废墟地下",
+  "space": "interior",
+  "fallback": [
+    {
+      "priority_min": 1,
+      "passage_any": 15,
+      "class": "panel"
+    },
+    {
+      "priority_min": 1,
+      "class": "billboard"
+    },
+    {
+      "passage_all": 15,
+      "class": "prop"
+    },
+    {
+      "class": "ground"
+    }
+  ],
+  "autotiles": [
+    {
+      "slot": 1,
+      "name": "053-Wall01",
+      "class": "wall",
+      "projection": "sill",
+      "height": 0.3,
+      "color": "#959996",
+      "void_color": "#20252c"
+    }
+  ],
+  "tiles": [
+    {
+      "name": "石地与台阶",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "墙身与屋面",
+      "class": "wall",
+      "projection": "facade",
+      "coords": [
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "空白或缺少图像的图块",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ]
+      ]
+    },
+    {
+      "name": "地下石阶",
+      "class": "ground",
+      "projection": "stairs",
+      "side_tile": [
+        1,
+        1
+      ],
+      "height": 0.92,
+      "coords": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          2
+        ]
+      ]
+    },
+    {"name": "石板地面的枯草残屑", "class": "ground", "projection": "overlay", "coords": [[4, 3]]}
+  ]
+}

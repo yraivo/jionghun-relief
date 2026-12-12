@@ -1,0 +1,22 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 50,
+  "name": "内 浴室",
+  "space": "interior",
+  "fallback": [
+    {"priority_min": 1, "passage_any": 15, "class": "panel"},
+    {"priority_min": 1, "class": "billboard"},
+    {"passage_all": 15, "class": "prop"},
+    {"class": "ground"}
+  ],
+  "autotiles": [
+    {"slot": 2, "name": "autotile-001", "class": "wall", "projection": "sill", "height": 0.3, "color": "#beba91", "void_color": "#3a3a3a"}
+  ],
+  "tiles": [
+    {"name": "浴室地砖与盥洗区", "class": "ground", "projection": "overlay", "coords": [[0, 0], [0, 6], [1, 6], [2, 6], [0, 7], [1, 7], [2, 7]]},
+    {"name": "浴池蓝色镶边、池沿与进水口", "class": "ground", "projection": "overlay", "rects": [[0, 1, 4, 1], [0, 4, 4, 2], [6, 1, 1, 4]], "coords": [[0, 2], [3, 2], [0, 3], [3, 3], [4, 2], [4, 3]]},
+    {"name": "浴池静水纹理", "class": "ground", "projection": "overlay", "rects": [[1, 2, 2, 2]]},
+    {"name": "空白或缺少图像的图块", "class": "ground", "projection": "overlay", "coords": [[5, 0]]}
+  ]
+}

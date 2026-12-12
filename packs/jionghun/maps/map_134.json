@@ -1,0 +1,13 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/map",
+  "schema_version": 1,
+  "map_id": 134,
+  "tileset_id": 32,
+  "space": "exterior",
+  "spawn": [19, 24],
+  "camera": {"target": [18.0, 3.4, 13.0], "distance": 28},
+  "base_tile": [0, 0],
+  "edge_padding": 0,
+  "facades": [],
+  "lights": []
+}

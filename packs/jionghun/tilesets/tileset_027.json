@@ -1,0 +1,208 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 27,
+  "name": "外 怪物世界",
+  "space": "exterior",
+  "fallback": [
+    {
+      "priority_min": 1,
+      "passage_any": 15,
+      "class": "panel"
+    },
+    {
+      "priority_min": 1,
+      "class": "billboard"
+    },
+    {
+      "passage_all": 15,
+      "class": "prop"
+    },
+    {
+      "class": "ground"
+    }
+  ],
+  "autotiles": [
+    {
+      "slot": 3,
+      "name": "Water23",
+      "class": "water",
+      "frames": 4,
+      "fps": 5,
+      "ripple": 0.039
+    },
+    {
+      "slot": 7,
+      "name": "Grass35",
+      "class": "ground"
+    }
+  ],
+  "tiles": [
+    {
+      "name": "荒地及岩台顶面",
+      "class": "ground",
+      "projection": "overlay",
+      "rects": [
+        [
+          1,
+          0,
+          3,
+          2
+        ],
+        [
+          5,
+          0,
+          2,
+          2
+        ]
+      ],
+      "coords": [
+        [
+          7,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "扭曲枯树的枝干和树根",
+      "class": "billboard",
+      "projection": "stack",
+      "rects": [
+        [
+          5,
+          3,
+          3,
+          5
+        ],
+        [
+          0,
+          6,
+          3,
+          4
+        ],
+        [
+          3,
+          8,
+          3,
+          4
+        ]
+      ],
+      "foot_px": 30,
+      "wind": 0.035,
+      "complete_stamp": true,
+      "inset": 1.35,
+      "depth": 0.12,
+      "body_height": 0.4,
+      "color": "#514336"
+    },
+    {
+      "name": "枯树残桩",
+      "class": "billboard",
+      "projection": "stack",
+      "rects": [
+        [
+          3,
+          5,
+          2,
+          3
+        ]
+      ],
+      "foot_px": 30
+    },
+    {
+      "name": "崖面绳梯",
+      "class": "panel",
+      "projection": "ladder",
+      "rects": [
+        [
+          6,
+          2,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "name": "紫灰色苔藓岩崖与洞口",
+      "class": "wall",
+      "projection": "cliff_face",
+      "side_tile": [
+        2,
+        3
+      ],
+      "roof_tile": [
+        2,
+        1
+      ],
+      "coords": [
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          0,
+          11
+        ],
+        [
+          1,
+          11
+        ],
+        [
+          2,
+          11
+        ],
+        [
+          0,
+          12
+        ],
+        [
+          1,
+          12
+        ],
+        [
+          2,
+          12
+        ]
+      ]
+    },
+    {
+      "name": "苔藓岩崖顶过渡",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          2
+        ]
+      ]
+    }
+  ]
+}

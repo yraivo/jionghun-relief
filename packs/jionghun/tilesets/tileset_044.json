@@ -1,0 +1,25 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 44,
+  "name": "内 妄想咖啡屋",
+  "space": "interior",
+  "fallback": [
+    {"priority_min": 1, "passage_any": 15, "class": "panel"},
+    {"priority_min": 1, "class": "billboard"},
+    {"passage_all": 15, "class": "prop"},
+    {"class": "ground"}
+  ],
+  "autotiles": [
+    {"slot": 1, "name": "cafewall", "class": "wall", "projection": "sill", "height": 0.3, "color": "#886d5a", "void_color": "#282828"},
+    {"slot": 2, "name": "051-Carpet01", "class": "ground"}
+  ],
+  "tiles": [
+    {"name": "咖啡屋木地板", "class": "ground", "projection": "overlay", "coords": [[0, 0]]},
+    {"name": "咖啡屋后墙和卡座隔断", "class": "wall", "projection": "building_wall", "rects": [[0, 1, 4, 2]], "side_tile": [1, 2], "roof_tile": [1, 0]},
+    {"name": "画面左侧的黑色渐变", "class": "ground", "projection": "void", "rects": [[0, 16, 7, 1]]},
+    {"name": "面向镜头的皮沙发靠背、扶手与坐面", "class": "panel", "projection": "stack", "rects": [[0, 3, 3, 2]], "complete_interior": true, "foot_px": 26, "scale": 0.65, "anchor": 0.18, "depth": 0.63, "body_height": 0.36, "inset": 0.57, "color": "#30373a"},
+    {"name": "背向镜头的皮沙发靠背与底座", "class": "panel", "projection": "stack", "rects": [[0, 5, 3, 2]], "complete_stamp": true, "foot_px": 16, "scale": 0.50, "anchor": 0.69, "depth": 0.56, "body_height": 0.38, "inset": 0.57, "color": "#30373a"},
+    {"name": "卡座餐桌与吧台", "class": "ground", "projection": "tabletop", "rects": [[3, 3, 3, 2], [6, 2, 1, 3], [3, 5, 5, 2], [0, 7, 2, 2], [3, 12, 1, 2]], "coords": [[0, 10], [0, 11]], "height": 0.72, "side_tile": [4, 4], "front_px": 14, "color": "#725139"}
+  ]
+}

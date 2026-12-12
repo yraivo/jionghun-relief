@@ -1,0 +1,608 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 46,
+  "name": "洞 小白岛山洞",
+  "space": "interior",
+  "fallback": [
+    {
+      "priority_min": 1,
+      "passage_any": 15,
+      "class": "panel"
+    },
+    {
+      "priority_min": 1,
+      "class": "billboard"
+    },
+    {
+      "passage_all": 15,
+      "class": "prop"
+    },
+    {
+      "class": "ground"
+    }
+  ],
+  "autotiles": [
+    {
+      "slot": 1,
+      "name": "074-CW_Water01",
+      "class": "water",
+      "frames": 4,
+      "fps": 5,
+      "ripple": 0.039
+    },
+    {
+      "slot": 2,
+      "name": "075-CW_Shadow01",
+      "class": "baked_shadow",
+      "neutral_tile": [
+        0,
+        0
+      ]
+    },
+    {
+      "slot": 3,
+      "name": "076-CW_Grass01",
+      "class": "ground"
+    },
+    {
+      "slot": 4,
+      "name": "077-CW_Grass02",
+      "class": "ground"
+    },
+    {
+      "slot": 5,
+      "name": "078-CW_Ground01",
+      "class": "ground"
+    },
+    {
+      "slot": 6,
+      "name": "079-CW_Grass03",
+      "class": "ground"
+    },
+    {
+      "slot": 7,
+      "name": "016-Sa_Shadow01",
+      "class": "baked_shadow",
+      "neutral_tile": [
+        0,
+        0
+      ]
+    }
+  ],
+  "no_plinth": true,
+  "cutout_shadow_color": "#2d2d2d",
+  "tiles": [
+    {
+      "name": "平铺地面、道路和边缘",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "洞穴石地、亮斑和沙地",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          13
+        ],
+        [
+          4,
+          13
+        ],
+        [
+          3,
+          14
+        ],
+        [
+          4,
+          14
+        ],
+        [
+          0,
+          31
+        ],
+        [
+          1,
+          31
+        ]
+      ]
+    },
+    {
+      "name": "洞窟长桌",
+      "class": "panel",
+      "projection": "furniture",
+      "rects": [
+        [
+          1,
+          17,
+          3,
+          3
+        ]
+      ],
+      "height": 0.76,
+      "depth": 1.4,
+      "front_px": 19,
+      "color": "#75634c"
+    },
+    {
+      "name": "空白或缺少图像的图块",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          3,
+          15
+        ]
+      ]
+    },
+    {
+      "name": "洞穴地面、台地与光斑",
+      "class": "ground",
+      "projection": "overlay",
+      "rects": [
+        [
+          5,
+          4,
+          3,
+          2
+        ],
+        [
+          3,
+          7,
+          2,
+          3
+        ],
+        [
+          5,
+          10,
+          2,
+          1
+        ],
+        [
+          2,
+          12,
+          1,
+          3
+        ],
+        [
+          0,
+          35,
+          6,
+          3
+        ]
+      ],
+      "clean_shadow": true
+    },
+    {
+      "name": "石笋、晶簇、宝珠立柱和泉眼",
+      "class": "panel",
+      "projection": "stack",
+      "rects": [
+        [
+          2,
+          2,
+          1,
+          2
+        ],
+        [
+          3,
+          2,
+          2,
+          2
+        ],
+        [
+          5,
+          2,
+          1,
+          2
+        ],
+        [
+          6,
+          2,
+          2,
+          2
+        ]
+      ],
+      "foot_px": 31,
+      "wind": 0,
+      "scale": 0.77
+    },
+    {
+      "name": "入口木架",
+      "class": "panel",
+      "projection": "stack",
+      "rects": [
+        [
+          0,
+          28,
+          3,
+          3
+        ],
+        [
+          3,
+          28,
+          2,
+          3
+        ]
+      ],
+      "foot_px": 30,
+      "wind": 0
+    },
+    {
+      "name": "洞中抽屉柜与储物架",
+      "class": "panel",
+      "projection": "stack",
+      "rects": [
+        [
+          7,
+          15,
+          1,
+          2
+        ],
+        [
+          4,
+          26,
+          1,
+          2
+        ],
+        [
+          5,
+          18,
+          1,
+          2
+        ]
+      ],
+      "foot_px": 30,
+      "wind": 0,
+      "depth": 0.38,
+      "body_height": 0.65,
+      "color": "#71604b"
+    },
+    {
+      "name": "洞中木床",
+      "class": "panel",
+      "projection": "furniture",
+      "rects": [
+        [
+          6,
+          15,
+          1,
+          3
+        ],
+        [
+          0,
+          23,
+          1,
+          3
+        ],
+        [
+          1,
+          23,
+          1,
+          3
+        ]
+      ],
+      "height": 0.48,
+      "depth": 1.85,
+      "front_px": 23,
+      "color": "#746047",
+      "headboard": true
+    },
+    {
+      "name": "洞中低矮圆桌",
+      "class": "panel",
+      "projection": "stack",
+      "rects": [
+        [
+          5,
+          24,
+          2,
+          2
+        ],
+        [
+          5,
+          26,
+          2,
+          2
+        ]
+      ],
+      "scale": 0.62,
+      "foot_px": 29,
+      "wind": 0
+    },
+    {
+      "name": "灰岩台阶",
+      "class": "ground",
+      "projection": "stairs",
+      "coords": [
+        [
+          5,
+          13
+        ],
+        [
+          5,
+          14
+        ],
+        [
+          6,
+          13
+        ],
+        [
+          6,
+          14
+        ],
+        [
+          7,
+          13
+        ],
+        [
+          7,
+          14
+        ]
+      ],
+      "side_tile": [
+        5,
+        13
+      ],
+      "height": 0.85
+    },
+    {
+      "name": "洞外留空底色与外沿描边",
+      "class": "ground",
+      "projection": "void",
+      "rects": [[0, 4, 5, 2]],
+      "coords": [[3, 10]]
+    },
+    {
+      "name": "小白岛洞穴绳梯",
+      "class": "panel",
+      "projection": "ladder",
+      "rects": [
+        [
+          1,
+          1,
+          1,
+          3
+        ],
+        [
+          7,
+          22,
+          1,
+          3
+        ]
+      ]
+    },
+    {
+      "name": "洞穴壁画与门联",
+      "class": "panel",
+      "projection": "wall_mount",
+      "coords": [
+        [
+          2,
+          22
+        ],
+        [
+          3,
+          22
+        ],
+        [
+          4,
+          22
+        ],
+        [
+          5,
+          22
+        ],
+        [
+          6,
+          22
+        ],
+        [
+          2,
+          23
+        ],
+        [
+          3,
+          23
+        ],
+        [
+          4,
+          23
+        ],
+        [
+          2,
+          24
+        ],
+        [
+          3,
+          24
+        ],
+        [
+          4,
+          24
+        ]
+      ]
+    },
+    {
+      "name": "洞壁绳圈、花串、器具与蛛网",
+      "class": "panel",
+      "projection": "wall_mount",
+      "rects": [[0, 11, 2, 4]],
+      "coords": [[4, 18], [6, 18], [0, 19], [2, 20], [3, 20], [0, 21]]
+    },
+    {
+      "name": "山洞灰岩壁与岩脊",
+      "class": "wall",
+      "projection": "cliff_face",
+      "side_tile": [
+        1,
+        8
+      ],
+      "roof_tile": [
+        0,
+        0
+      ],
+      "clean_shadow": true,
+      "coords": [
+        [
+          0,
+          6
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          7,
+          6
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          7,
+          7
+        ],
+        [
+          0,
+          8
+        ],
+        [
+          1,
+          8
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          5,
+          8
+        ],
+        [
+          6,
+          8
+        ],
+        [
+          7,
+          8
+        ],
+        [
+          0,
+          9
+        ],
+        [
+          1,
+          9
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          5,
+          9
+        ],
+        [
+          6,
+          9
+        ],
+        [
+          7,
+          9
+        ],
+        [
+          0,
+          10
+        ],
+        [
+          1,
+          10
+        ],
+        [
+          7,
+          10
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          4,
+          12
+        ],
+        [
+          0,
+          33
+        ],
+        [
+          1,
+          33
+        ]
+      ]
+    },
+    {"name": "洞地软垫与沙地碎屑", "class": "ground", "projection": "overlay",
+      "coords": [
+        [3, 21], [4, 21],
+        [2, 31],
+        [2, 32],
+        [2, 33],
+        [2, 34], [3, 34], [5, 34]
+      ]
+    },
+    {"name": "洞壁下碎砾", "class": "ground", "projection": "overlay", "coords": [[5, 0], [5, 1]]}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/map",
+  "schema_version": 1,
+  "map_id": 116,
+  "tileset_id": 25,
+  "space": "exterior",
+  "spawn": [9, 50],
+  "camera": {"target": [9.5, 0.85, 49.8], "distance": 27.9},
+  "facades": [],
+  "lights": [],
+  "special_stage": "karin_tower",
+  "sky_void": true,
+  "skip_elevation_solver": true
+}

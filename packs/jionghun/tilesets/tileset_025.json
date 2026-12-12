@@ -1,0 +1,50 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 25,
+  "name": "★外 山道（加林塔）",
+  "space": "exterior",
+  "fallback": [
+    {"priority_min": 1, "passage_any": 15, "class": "panel"},
+    {"priority_min": 1, "class": "billboard"},
+    {"passage_all": 15, "class": "prop"},
+    {"class": "ground"}
+  ],
+  "autotiles": [
+    {"slot": 1, "name": "001-G_Water01-圆", "class": "water", "frames": 4, "fps": 5, "ripple": 0.039},
+    {"slot": 2, "name": "045-Road02", "class": "ground"},
+    {"slot": 3, "name": "003-G_Ground01", "class": "ground"},
+    {"slot": 4, "name": "007-G_Undulation012", "class": "mass", "projection": "terrain", "height": 0.6, "color": "#887052", "side": {"slot": 4, "shape": 28, "pixels": [0, 0, 32, 32]}},
+    {"slot": 5, "name": "033-Waterfall01", "class": "water", "frames": 4, "fps": 5, "ripple": 0.039},
+    {"slot": 6, "name": "Plants-Grass-CutGreen", "class": "ground"},
+    {"slot": 7, "name": "008-G_Undulation02", "class": "mass", "projection": "terrain", "height": 0.6, "color": "#887052", "side": {"slot": 7, "shape": 28, "pixels": [0, 0, 32, 32]}}
+  ],
+  "tiles": [
+    {"name": "平铺地面、道路和边缘", "class": "ground", "projection": "overlay", "coords": [[0, 0]]},
+    {"name": "地板阴影", "class": "baked_shadow", "projection": "overlay", "coords": [[0, 1]]},
+    {"name": "山路、崖顶草地、台阶和水草", "class": "ground", "projection": "overlay", "coords": [[1, 4], [7, 4], [0, 5], [1, 5], [2, 5], [3, 5], [4, 5], [7, 5], [0, 6], [2, 6], [3, 6], [4, 6], [2, 10], [3, 10], [2, 11], [3, 11], [0, 28], [1, 28], [0, 29], [0, 30], [0, 31], [1, 31], [0, 36], [1, 36], [3, 36], [4, 36], [6, 36], [7, 36], [2, 37], [3, 37], [4, 37], [5, 37], [6, 37]]},
+    {"name": "树冠、枝干及根部", "class": "billboard", "projection": "stack", "rects": [[0, 16, 4, 5], [4, 16, 4, 5], [4, 41, 4, 4], [0, 42, 4, 4]], "foot_px": 26, "wind": 0.12},
+    {"name": "山崖侧壁与岩体洞口", "class": "wall", "projection": "facade", "coords": [[0, 11], [1, 11], [0, 12], [1, 12], [2, 12], [4, 12], [5, 14], [7, 14], [7, 15]]},
+    {"name": "空白或缺少图像的图块", "class": "ground", "projection": "overlay", "coords": [[2, 113], [5, 113], [7, 40], [7, 45], [7, 95]]},
+    {"name": "山道草坡边缘与溪面浮叶", "class": "ground", "projection": "overlay", "coords": [[7, 3], [5, 6], [6, 6], [7, 6], [0, 38]]},
+    {"name": "东西向木吊桥步行板", "class": "ground", "projection": "deck", "coords": [[0, 22], [1, 22], [2, 22], [0, 23], [1, 23], [2, 23]]},
+    {"name": "东西向吊桥后栏与立柱", "class": "prop", "projection": "band", "anchor": 0.61, "scale": 1.0, "foot_px": 32, "wind": 0, "coords": [[0, 21], [1, 21], [2, 21], [5, 62], [6, 62], [7, 62]]},
+    {"name": "东西向吊桥前栏与立柱", "class": "prop", "projection": "band", "anchor": 1.0, "scale": 1.1, "foot_px": 32, "wind": 0, "coords": [[3, 21], [4, 21], [5, 21], [5, 65], [6, 65], [7, 65]]},
+    {"name": "东西向吊桥前栏下沿", "class": "prop", "projection": "band", "anchor": 0, "scale": 1.1, "foot_px": 0, "wind": 0, "coords": [[3, 22], [4, 22], [5, 22], [5, 66], [6, 66], [7, 66]]},
+    {"name": "南北向木吊桥板与覆雪桥面", "class": "ground", "projection": "deck",
+      "coords": [
+        [3, 24], [4, 24], [5, 24],
+        [5, 63], [6, 63], [7, 63],
+        [5, 64], [6, 64], [7, 64]
+      ]
+    },
+    {"name": "南北向吊桥端柱", "class": "prop", "projection": "band", "anchor": 0.55, "scale": 0.8, "foot_px": 31, "wind": 0, "coords": [[3, 23], [5, 23], [3, 25], [5, 25]]},
+    {"name": "加林塔水平云层", "class": "ground", "projection": "overlay",
+      "coords": [
+        [0, 109], [1, 109], [2, 109], [3, 109], [4, 109],
+        [0, 110], [1, 110], [2, 110], [3, 110], [4, 110],
+        [0, 111], [1, 111], [2, 111]
+      ]
+    }
+  ]
+}

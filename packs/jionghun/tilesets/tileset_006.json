@@ -1,0 +1,45 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 6,
+  "name": "0-教堂外",
+  "space": "exterior",
+  "clip_roof_sides": true,
+  "base_tile": [
+    0,
+    0
+  ],
+  "fallback": [
+    {"priority_min": 1, "class": "billboard"},
+    {"passage_all": 15, "class": "prop"},
+    {"class": "ground"}
+  ],
+  "autotiles": [
+    {"slot": 2, "name": "002-G_Shadow01", "class": "baked_shadow", "neutral_tile": [0, 0]},
+    {"slot": 5, "name": "003-G_Ground01", "class": "ground"},
+    {"slot": 6, "name": "047-Flower01", "class": "ground"}
+  ],
+  "tiles": [
+    {"name": "教堂石砌外墙", "class": "wall", "projection": "building_wall", "rects": [[0, 20, 3, 3], [3, 20, 1, 2], [5, 20, 2, 1]], "side_tile": [1, 21], "coords": [[3, 22]]},
+    {"name": "两翼屋瓦", "class": "mass", "projection": "roof_slope", "rects": [[5, 24, 3, 2]], "roof_axis": "cross"},
+    {"name": "中殿屋瓦与山墙檐饰", "class": "panel", "projection": "roof_slope", "rects": [[0, 30, 5, 4]], "roof_axis": "longitudinal"},
+    {"name": "教堂窗棂", "class": "panel", "projection": "fixture", "rects": [[3, 57, 2, 3], [6, 57, 2, 3]], "light": "window"},
+    {"name": "棕叶与球冠观赏树", "class": "billboard", "projection": "stack", "rects": [[4, 10, 4, 5], [0, 52, 4, 2]], "scale": 0.86, "foot_px": 28, "wind": 0.064},
+    {"name": "路灯与灯座", "class": "prop", "projection": "stack", "rects": [[5, 2, 1, 3]], "scale": 0.83, "foot_px": 29, "light": "lamp"},
+    {"name": "石铺路和弧形台阶", "class": "ground", "rects": [[0, 2, 5, 2], [6, 35, 2, 1], [3, 43, 3, 1], [0, 35, 3, 3]], "coords": [[6, 47]]},
+    {"name": "拼接餐桌与桌布", "class": "ground", "projection": "tabletop", "rects": [[0, 44, 5, 3]], "height": 1.02, "side_tile": [1, 46], "front_px": 20, "color": "#80614b"},
+    {"name": "桌布上的蝴蝶结", "class": "panel", "projection": "table_skirt", "coords": [[6, 43], [7, 43]]},
+    {"name": "餐桌侧面与前方的餐椅", "class": "panel", "projection": "stack", "rects": [[6, 38, 1, 2], [7, 38, 1, 2], [6, 40, 1, 2]], "scale": 0.85, "foot_px": 25, "wind": 0},
+    {"name": "餐桌后方的餐椅", "class": "panel", "projection": "stack", "rects": [[7, 40, 1, 2]], "anchor": 0.0, "scale": 0.85, "foot_px": 25, "wind": 0},
+    {"name": "桌布落地阴影", "class": "baked_shadow", "projection": "overlay", "coords": [[5, 44], [5, 45], [5, 46], [6, 45], [6, 46]]},
+    {"name": "地板阴影", "class": "baked_shadow", "projection": "overlay", "coords": [[0, 1]]},
+    {"name": "石砖与仪式地毯", "class": "ground", "projection": "overlay", "coords": [[0, 4], [1, 4], [2, 4], [3, 4], [4, 4], [1, 16], [3, 16], [4, 16]]},
+    {"name": "空白或缺少图像的图块", "class": "ground", "projection": "overlay", "coords": [[1, 47], [5, 17], [5, 18]]},
+    {"name": "正面山墙与斜檐", "class": "wall", "projection": "gable", "coords": [[0, 29], [1, 28]], "wall_edge": [0.0, 0.55, 1.0], "side_tile": [1, 21]},
+    {"name": "正面山墙与斜檐", "class": "wall", "projection": "gable", "coords": [[4, 29], [3, 28]], "wall_edge": [1.0, 0.55, 0.0], "side_tile": [1, 21]},
+    {"name": "正面山墙与斜檐", "class": "wall", "projection": "gable", "coords": [[6, 49]], "wall_edge": [0.08, 0.68, 0.08], "side_tile": [1, 21], "roof_tile": [2, 27]},
+    {"name": "中殿两侧瓦面", "class": "mass", "projection": "roof_slope", "coords": [[0, 26], [1, 26], [2, 26], [3, 26], [4, 26], [0, 27], [1, 27], [2, 27], [3, 27], [4, 27], [0, 28], [4, 28]], "roof_axis": "longitudinal"},
+    {"name": "教堂前石砌花钵", "class": "ground", "projection": "planter", "rects": [[0, 60, 2, 2], [2, 60, 2, 2]], "side_tile": [1, 21], "height": 0.32},
+    {"name": "地表半透明阴影", "class": "baked_shadow", "projection": "overlay", "coords": [[1, 1]]}
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 29,
+  "name": "外 神界",
+  "space": "exterior",
+  "fallback": [
+    {"priority_min": 1, "passage_any": 15, "class": "panel"},
+    {"priority_min": 1, "class": "billboard"},
+    {"passage_all": 15, "class": "prop"},
+    {"class": "ground"}
+  ],
+  "autotiles": [
+    {"slot": 1, "name": "005-G_Road01", "class": "ground"}
+  ],
+  "tiles": [
+    {"name": "神界广场、石板和草地", "class": "ground", "projection": "overlay", "coords": [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [1, 15], [1, 16]]},
+    {"name": "棕榈全幅叶尖、树干与树根", "class": "billboard", "projection": "stack", "rects": [[0, 3, 5, 5]], "foot_px": 27, "wind": 0.1, "complete_edges": true},
+    {"name": "树冠、枝干及根部", "class": "billboard", "projection": "stack", "rects": [[0, 9, 4, 5], [0, 27, 4, 4]], "foot_px": 26, "wind": 0.12, "complete_stamp": true},
+    {"name": "空白或缺少图像的图块", "class": "ground", "projection": "overlay", "coords": [[0, 8], [0, 26], [3, 8], [4, 19], [5, 0]]},
+    {"name": "神界金边屋面", "class": "mass", "projection": "roof_slope", "coords": [[5, 11], [6, 11], [7, 11], [5, 12], [6, 12], [7, 12], [5, 13], [6, 13], [7, 13]], "roof_axis": "cross", "roof_tile": [6, 12]},
+    {"name": "神界绿瓦穹顶", "class": "mass", "projection": "roof_slope", "coords": [[3, 20], [4, 20], [5, 20], [3, 21], [4, 21], [5, 21], [3, 22], [4, 22], [5, 22]], "roof_axis": "dome", "roof_tile": [4, 22]},
+    {"name": "神界金饰外墙、塔身与窗柱", "class": "wall", "projection": "building_wall", "coords": [[3, 14], [4, 14], [5, 14], [6, 14], [7, 14], [3, 15], [4, 15], [5, 15], [6, 15], [7, 15], [3, 16], [4, 16], [5, 16], [6, 16], [7, 16], [3, 17], [4, 17], [5, 17], [3, 18], [4, 18], [5, 18], [3, 23], [4, 23], [5, 23], [4, 24]], "side_tile": [4, 15]},
+    {"name": "立面窗孔与嵌框", "class": "panel", "projection": "fixture", "coords": [[0, 20], [0, 21], [2, 21], [0, 22], [1, 22], [2, 22], [0, 23], [1, 23], [2, 23]]},
+    {"name": "正面山墙与斜檐", "class": "wall", "projection": "gable", "coords": [[3, 24], [5, 24]], "wall_edge": [1.0, 1.0, 1.0], "side_tile": [4, 24]}
+  ]
+}

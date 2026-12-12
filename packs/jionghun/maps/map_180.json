@@ -1,0 +1,12 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/map",
+  "schema_version": 1,
+  "map_id": 180,
+  "tileset_id": 37,
+  "lights": [{
+    "name": "雪地营火", "cell": [21,61,0], "event_id": 37, "event_graphic": "185-Light04",
+    "event_direction": 2, "kind": "omni", "position": [21.5,9.04,61.63],
+    "color": "#ff9e4c", "range": 4.6, "attenuation": 1.18,
+    "energy": [1.6,2.3,3.7], "flicker": 0.11
+  }]
+}

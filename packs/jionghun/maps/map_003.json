@@ -1,0 +1,49 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/map",
+  "schema_version": 1,
+  "map_id": 3,
+  "tileset_id": 16,
+  "space": "exterior",
+  "spawn": [7,20],
+  "base_tile": [0,0],
+  "edge_padding": 24,
+  "camera": {"target": [9.9,0.75,14.7], "yaw": 8, "pitch": 34, "distance": 25.3, "fov": 30},
+  "occlusion_capture": {"cell": [27,23], "offset": [-0.30,-0.14], "camera": {"target": [26.05,1.53,22.35], "yaw": 6, "distance": 14.9, "clear_radius": 3.6, "blur": 0.057}},
+  "facades": [
+    {
+      "source": [5,17,5,3], "front": 19.83, "tile_height": 0.88, "depth": 4.55,
+      "body_tile": [4,27], "color": "#c7a781",
+      "roof": {
+        "height": 1.90, "overhang": 0.24, "left": [1,18], "right": [3,18], "gable": [5,26], "trim": [2,20], "ridge": [2,19], "thickness": 0.13,
+        "chimney": {"cell": [8,14,2], "position": [8.66,3.40,16.89], "size": [0.62,1.19,0.64], "tile": [5,20], "pixels": [16,0,16,13]}
+      }
+    }
+  ],
+  "fixtures": [
+    {"cell": [7,16,2], "position": [7.5,3.37,19.875], "size": [0.90,0.90]},
+    {"cell": [7,14,2], "position": [7.5,4.89,19.98], "size": [0.86,0.86]}
+  ],
+  "event_positions": [
+    {"id": 1, "position": [7.5,0.01,19.915]}
+  ],
+  "lights": [
+    {
+      "name": "西侧一楼木窗", "cell": [6,17,2], "kind": "spot", "position": [6.5,1.57,20.08], "direction": [-0.15,-0.83,1],
+      "color": "#ffa457", "range": 6.1, "angle": 42, "energy": [0,0.85,4.7], "fog": 0.18, "gobo": true,
+      "emissive": [{"cell": [6,17,2], "rects": [[6,19,8,12],[18,19,8,12]]}], "emission": [0,0.86,1.9]
+    },
+    {
+      "name": "东侧一楼木窗", "cell": [8,17,2], "kind": "spot", "position": [8.5,1.57,20.08], "direction": [0.16,-0.83,1],
+      "color": "#ffa457", "range": 6.1, "angle": 42, "energy": [0,0.85,4.7], "fog": 0.18, "gobo": true,
+      "emissive": [{"cell": [8,17,2], "rects": [[6,19,8,12],[18,19,8,12]]}, {"cell": [8,18,1], "rects": [[6,0,8,6],[18,0,8,6]]}],
+      "emission": [0,0.86,1.9]
+    },
+    {
+      "name": "阁楼拱窗", "cell": [7,16,2], "kind": "spot", "position": [7.5,3.37,20.07], "direction": [0,-0.84,0.8],
+      "color": "#ffab61", "range": 8.1, "angle": 35, "energy": [0,0.42,2.2], "fog": 0.14, "gobo": true,
+      "emissive": [{"cell": [7,16,2], "rects": [[12,7,8,4],[9,12,6,7],[17,12,6,7],[9,22,6,6],[17,22,6,6]]}],
+      "emission": [0,0.85,2.1]
+    }
+  ],
+  "particles": {"center": [8.3,1.32,16.4], "extents": [8.4,1.25,5.3], "amount": 87, "color": "#efedaa"}
+}

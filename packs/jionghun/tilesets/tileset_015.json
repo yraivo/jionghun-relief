@@ -1,0 +1,18 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 15,
+  "name": "*黑屏",
+  "fallback": [
+    {"priority_min": 1, "passage_any": 15, "class": "panel"},
+    {"priority_min": 1, "class": "billboard"},
+    {"passage_all": 15, "class": "prop"},
+    {"class": "ground"}
+  ],
+  "autotiles": [
+
+  ],
+  "tiles": [
+    {"name": "黑屏底色", "class": "ground", "projection": "overlay", "coords": [[0, 0]]}
+  ]
+}

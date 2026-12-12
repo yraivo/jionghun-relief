@@ -1,0 +1,26 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 2,
+  "name": "外 友引断路",
+  "space": "exterior",
+  "fallback": [
+    {"priority_min": 1, "passage_any": 15, "class": "panel"},
+    {"priority_min": 1, "class": "billboard"},
+    {"passage_all": 15, "class": "prop"},
+    {"class": "ground"}
+  ],
+  "autotiles": [
+    {"slot": 2, "name": "002-G_Shadow01", "class": "baked_shadow", "neutral_tile": [0, 0]},
+    {"slot": 3, "name": "040-Ground01", "class": "ground"},
+    {"slot": 4, "name": "007-G_Undulation01", "class": "mass", "projection": "terrain", "height": 0.6, "color": "#887052", "side": {"slot": 4, "shape": 28, "pixels": [0, 0, 32, 32]}},
+    {"slot": 5, "name": "Plants-Grass-CutGreen", "class": "ground"},
+    {"slot": 7, "name": "006-G_Road02", "class": "ground"}
+  ],
+  "tiles": [
+    {"name": "平铺地面、道路和边缘", "class": "ground", "projection": "overlay", "coords": [[0, 0]]},
+    {"name": "草苔、铁路路面和花丛", "class": "ground", "projection": "overlay", "coords": [[5, 2], [6, 2], [5, 3], [2, 10], [3, 10], [1, 35], [2, 35], [3, 35], [4, 35], [5, 35], [6, 35], [1, 36], [2, 36], [4, 36], [5, 36], [6, 36], [7, 36]]},
+    {"name": "树冠、枝干及根部", "class": "billboard", "projection": "stack", "rects": [[0, 16, 4, 5], [4, 16, 4, 5], [0, 28, 4, 5]], "foot_px": 26, "wind": 0.12},
+    {"name": "路面碎裂与草地边线", "class": "ground", "projection": "overlay", "coords": [[5, 7], [7, 7], [1, 8], [1, 9]]}
+  ]
+}

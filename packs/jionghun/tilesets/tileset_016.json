@@ -1,0 +1,51 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 16,
+  "name": "桃源木屋外",
+  "cutout_shadow_color": "#635c74",
+  "space": "exterior",
+  "fallback": [
+    {"priority_min": 1, "passage_any": 15, "class": "panel"},
+    {"priority_min": 1, "class": "billboard"},
+    {"passage_all": 15, "class": "prop"},
+    {"class": "ground"}
+  ],
+  "autotiles": [
+    {"slot": 1, "name": "001-G_Water01-圆2", "class": "water", "frames": 4, "fps": 5, "ripple": 0.039},
+    {"slot": 2, "name": "002-G_Shadow01", "class": "baked_shadow", "neutral_tile": [0, 0]},
+    {"slot": 3, "name": "004-G_Ground02", "class": "ground"},
+    {"slot": 4, "name": "003-G_Ground01", "class": "ground"},
+    {"slot": 5, "name": "Plants-Grass-CutGreen", "class": "ground"},
+    {"slot": 6, "name": "007-G_Undulation01", "class": "mass", "projection": "terrain", "height": 0.6, "side": {"slot": 6, "shape": 28, "pixels": [0, 0, 32, 32]}, "color": "#8a785c"},
+    {"slot": 7, "name": "037-Tree02", "class": "mass", "projection": "terrain", "height": 0.94, "side": {"slot": 7, "shape": 0, "pixels": [0, 0, 32, 32]}, "color": "#739162"}
+  ],
+  "tiles": [
+    {"name": "草地、碎石、草丛", "class": "ground", "coords": [[0, 0], [0, 2], [0, 3], [0, 4], [4, 5], [6, 7], [0, 9], [1, 9], [5, 25], [0, 27], [5, 37]], "rects": [[0, 21, 3, 1], [0, 22, 5, 2], [1, 25, 1, 1]]},
+    {"name": "荷叶、荷花", "class": "ground", "coords": [[7, 21], [5, 22], [6, 22], [7, 22], [6, 23], [7, 23]]},
+    {"name": "地面阴影", "class": "baked_shadow", "projection": "overlay", "coords": [[0, 1], [3, 6], [0, 8], [0, 28], [2, 28]]},
+    {"name": "横栅栏顶", "class": "panel", "projection": "band", "coords": [[2, 0], [3, 0], [5, 4]], "rows_ahead": 1, "scale": 0.77, "foot_px": 26},
+    {"name": "横栅栏主体和栅门", "class": "panel", "projection": "band", "coords": [[1, 1], [2, 1], [3, 1], [5, 2], [5, 5]], "scale": 0.77, "foot_px": 26},
+    {"name": "门前横栅栏上段", "class": "panel", "projection": "band", "coords": [[4, 0], [6, 2], [7, 2], [1, 3], [2, 3]], "rows_ahead": 1, "scale": 0.8, "foot_px": 8},
+    {"name": "门前横栅栏脚", "class": "panel", "projection": "band", "coords": [[4, 1], [6, 3], [7, 3], [1, 4], [2, 4], [6, 6], [7, 6]], "scale": 0.8, "foot_px": 8},
+    {"name": "南北向栅栏", "class": "panel", "projection": "rail", "coords": [[1, 2], [3, 2], [6, 5], [7, 5]], "scale": 0.94, "color": "#95654d"},
+    {"name": "绿树树冠、树干", "class": "billboard", "projection": "stack", "rects": [[4, 9, 4, 5]], "scale": 0.83, "foot_px": 28, "wind": 0.085, "clean_shadow": true, "complete_edges": true},
+    {"name": "苹果树树冠、树干", "class": "billboard", "projection": "stack", "rects": [[1, 30, 4, 5]], "scale": 0.83, "foot_px": 28, "wind": 0.078, "clean_shadow": true, "complete_edges": true},
+    {"name": "两层灌木", "class": "billboard", "projection": "stack", "rects": [[2, 35, 2, 2], [7, 17, 1, 2]], "scale": 0.74, "foot_px": 25, "wind": 0.047, "clean_shadow": true},
+    {"name": "水井与绳桶", "class": "prop", "projection": "stack", "rects": [[4, 7, 2, 2]], "aliases": [{"coord": [6, 8], "as": [5, 8]}], "scale": 0.9, "foot_px": 27, "clean_shadow": true},
+    {"name": "桶和筐组合", "class": "prop", "projection": "stack", "rects": [[0, 35, 1, 2], [7, 35, 1, 2]], "scale": 0.87, "foot_px": 16, "clean_shadow": true},
+    {"name": "木桶、篮筐、木柴、路牌、地面苹果与花草", "class": "prop", "coords": [[2, 2], [1, 5], [3, 5], [4, 6], [5, 6], [0, 7], [2, 7], [3, 7], [0, 10], [0, 11], [0, 12], [0, 13], [4, 16], [0, 30], [0, 31], [0, 32], [0, 34], [6, 35], [0, 39], [1, 39]], "clean_shadow": true},
+    {"name": "晾衣架与上下两条绳", "class": "panel", "projection": "stack", "rects": [[1, 12, 3, 2]], "scale": 0.97, "foot_px": 31, "clean_shadow": true},
+    {"name": "晾衣架上的衣物", "class": "panel", "projection": "band", "coords": [[3, 10]], "rows_ahead": 1, "scale": 0.97, "foot_px": 31, "wind": 0.048},
+    {"name": "晾衣架上的下排衣物", "class": "panel", "projection": "band", "coords": [[2, 11], [3, 11]], "scale": 0.97, "foot_px": 31, "wind": 0.038},
+    {"name": "木屋纵脊瓦面", "class": "panel", "projection": "roof_slope", "rects": [[1, 16, 3, 1], [0, 17, 5, 4]], "roof_axis": "longitudinal"},
+    {"name": "木屋一楼木板墙、柱与勒脚", "class": "mass", "projection": "building_wall", "coords": [[3, 27], [4, 27], [7, 27], [3, 28], [4, 28], [7, 28], [3, 29], [4, 29], [7, 29]], "side_tile": [4, 27]},
+    {"name": "一楼木窗、花箱和藤蔓", "class": "panel", "projection": "fixture", "coords": [[4, 14], [4, 15], [5, 15], [6, 28], [6, 29]]},
+    {"name": "阁楼拱窗", "class": "panel", "projection": "fixture", "coords": [[2, 14]]},
+    {"name": "屋脊风向标", "class": "prop", "projection": "fixture", "coords": [[1, 11]]},
+    {"name": "圆崖草缘", "class": "ground", "coords": [[6, 24], [7, 24], [5, 30], [6, 30], [7, 30], [5, 31]]},
+    {"name": "圆崖立面", "class": "wall", "projection": "stack", "rects": [[5, 32, 1, 3], [7, 32, 1, 3]], "scale": 0.82, "foot_px": 25},
+    {"name": "木屋出檐下的木板与正面山墙", "class": "wall", "projection": "building_wall", "coords": [[3, 26], [4, 26], [5, 26], [6, 26], [7, 26]], "side_tile": [4, 27]},
+    {"name": "屋顶烟囱", "class": "prop", "projection": "fixture", "coords": [[5, 19], [6, 19], [5, 20], [6, 20]], "roof_mount": true}
+  ]
+}

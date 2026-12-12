@@ -1,0 +1,382 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
+  "schema_version": 1,
+  "tileset_id": 4,
+  "name": "外 友引森林",
+  "space": "exterior",
+  "fallback": [
+    {
+      "priority_min": 1,
+      "passage_any": 15,
+      "class": "panel"
+    },
+    {
+      "priority_min": 1,
+      "class": "billboard"
+    },
+    {
+      "passage_all": 15,
+      "class": "prop"
+    },
+    {
+      "class": "ground"
+    }
+  ],
+  "autotiles": [
+    {
+      "slot": 1,
+      "name": "009-G2_Water01-圆",
+      "class": "water",
+      "frames": 4,
+      "fps": 5,
+      "ripple": 0.039
+    },
+    {
+      "slot": 2,
+      "name": "010-G2_Ground01",
+      "class": "ground"
+    },
+    {
+      "slot": 3,
+      "name": "011-G2_Ground02",
+      "class": "ground"
+    },
+    {
+      "slot": 4,
+      "name": "042-Ground02",
+      "class": "ground"
+    },
+    {
+      "slot": 7,
+      "name": "033-Waterfall01",
+      "class": "water",
+      "frames": 4,
+      "fps": 5,
+      "ripple": 0.039
+    }
+  ],
+  "tiles": [
+    {
+      "name": "草岸、荷叶和木桥面",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          1,
+          14
+        ],
+        [
+          5,
+          19
+        ],
+        [
+          6,
+          19
+        ],
+        [
+          5,
+          20
+        ],
+        [
+          6,
+          20
+        ]
+      ]
+    },
+    {
+      "name": "空白或缺少图像的图块",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          5,
+          26
+        ]
+      ]
+    },
+    {
+      "name": "枯树整幅枝干",
+      "class": "billboard",
+      "projection": "stack",
+      "rects": [
+        [
+          0,
+          4,
+          6,
+          5
+        ]
+      ],
+      "foot_px": 30,
+      "wind": 0.038,
+      "complete_stamp": true
+    },
+    {
+      "name": "双冠大树与绿叶树根变体",
+      "class": "billboard",
+      "projection": "stack",
+      "rects": [
+        [
+          0,
+          9,
+          6,
+          5
+        ]
+      ],
+      "foot_px": 30,
+      "wind": 0.08,
+      "complete_stamp": true,
+      "aliases": [
+        {
+          "coord": [
+            6,
+            7
+          ],
+          "as": [
+            2,
+            12
+          ]
+        },
+        {
+          "coord": [
+            7,
+            7
+          ],
+          "as": [
+            3,
+            12
+          ]
+        },
+        {
+          "coord": [
+            6,
+            8
+          ],
+          "as": [
+            2,
+            13
+          ]
+        },
+        {
+          "coord": [
+            7,
+            8
+          ],
+          "as": [
+            3,
+            13
+          ]
+        }
+      ]
+    },
+    {
+      "name": "青苔树根",
+      "class": "prop",
+      "projection": "stack",
+      "rects": [
+        [
+          6,
+          4,
+          2,
+          3
+        ]
+      ],
+      "foot_px": 29,
+      "scale": 0.79
+    },
+    {
+      "name": "空心横木与树桩",
+      "class": "prop",
+      "projection": "stack",
+      "rects": [
+        [
+          2,
+          3,
+          2,
+          1
+        ],
+        [
+          6,
+          3,
+          2,
+          1
+        ],
+        [
+          4,
+          2,
+          1,
+          2
+        ],
+        [
+          0,
+          2,
+          2,
+          2
+        ]
+      ],
+      "foot_px": 28,
+      "scale": 0.75
+    },
+    {
+      "name": "露营帐篷与斜檐",
+      "class": "prop",
+      "projection": "stack",
+      "rects": [
+        [
+          0,
+          19,
+          5,
+          5
+        ]
+      ],
+      "foot_px": 30,
+      "scale": 0.75
+    },
+    {
+      "name": "木板桥步行面",
+      "class": "ground",
+      "projection": "deck",
+      "rects": [
+        [
+          3,
+          17,
+          3,
+          2
+        ]
+      ]
+    },
+    {
+      "name": "崖顶草地",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [
+        [
+          0,
+          25
+        ],
+        [
+          1,
+          25
+        ],
+        [
+          2,
+          25
+        ],
+        [
+          3,
+          25
+        ],
+        [
+          4,
+          25
+        ],
+        [
+          0,
+          26
+        ],
+        [
+          1,
+          26
+        ],
+        [
+          2,
+          26
+        ],
+        [
+          3,
+          26
+        ],
+        [
+          4,
+          26
+        ]
+      ]
+    },
+    {
+      "name": "森林崖壁与岩脚",
+      "class": "wall",
+      "projection": "cliff_face",
+      "side_tile": [
+        1,
+        28
+      ],
+      "roof_tile": [
+        0,
+        25
+      ],
+      "coords": [
+        [
+          3,
+          16
+        ],
+        [
+          4,
+          16
+        ],
+        [
+          5,
+          16
+        ],
+        [
+          0,
+          27
+        ],
+        [
+          1,
+          27
+        ],
+        [
+          2,
+          27
+        ],
+        [
+          4,
+          27
+        ],
+        [
+          0,
+          28
+        ],
+        [
+          1,
+          28
+        ],
+        [
+          2,
+          28
+        ],
+        [
+          1,
+          29
+        ],
+        [
+          6,
+          29
+        ]
+      ]
+    },
+    {"name": "林道浅色竖岩的左右收口", "class": "panel", "projection": "stack",
+      "rects": [[0, 29, 1, 1], [2, 29, 1, 1], [5, 29, 1, 1], [7, 29, 1, 1]], "scale": 0.60, "foot_px": 31, "anchor": 0.32},
+    {"name": "水面浮叶与林地碎屑", "class": "ground", "projection": "overlay",
+      "coords": [
+        [6, 0], [7, 0],
+        [6, 1], [7, 1],
+        [1, 15], [2, 15],
+        [0, 16], [2, 16],
+        [0, 17],
+        [7, 18]
+      ]
+    }
+  ]
+}
