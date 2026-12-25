@@ -32,6 +32,7 @@ const SPEED_FPS := [40, 50, 60, 70, 80, 90, 100, 40]
 var menu_check := MenuCheck.INACTIVE
 var verify_menu := false
 var inspected_seq := -1
+var pressed_at := 0
 var dialogue_reads := -1
 var dialogue_frames := 0
 var dialogue_fade_frames := 0
@@ -96,6 +97,7 @@ func setup(main: Node3D, output: String, hd_menu: bool = false) -> void:
 
 
 func tap(code: Key) -> void:
+	pressed_at = Time.get_ticks_msec()
 	for pressed in [true, false]:
 		var event := InputEventKey.new()
 		event.physical_keycode = code
@@ -105,6 +107,7 @@ func tap(code: Key) -> void:
 
 
 func joy_button(button: JoyButton) -> void:
+	pressed_at = Time.get_ticks_msec()
 	for pressed in [true, false]:
 		var event := InputEventJoypadButton.new()
 		event.device = 0
@@ -539,7 +542,8 @@ func go_to_command(menu: Dictionary, command: int) -> void:
 
 func check_menu(snapshot: Dictionary) -> void:
 	var seq := int(snapshot["seq"])
-	if seq - inspected_seq < 5:
+	# Packets queue up while a screenshot is saved, so also give the last press time to show.
+	if seq - inspected_seq < 5 or Time.get_ticks_msec() - pressed_at < 500:
 		return
 	inspected_seq = seq
 	var menu: Dictionary = snapshot.get("menu", {})

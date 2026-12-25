@@ -10,6 +10,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import traceback
 import wave
 
@@ -17,6 +18,18 @@ APP = Path(__file__).resolve().parents[1]
 CACHE = APP / "cache"
 ARCHIVE = "1cd17def930e199d27b7c513aa7f9b5e4c3f8888a7813cb9013f868e6a28e0b6"
 SCRIPTS = "2f5263ded093d1bfbc1525474ec23c3e84dfe86ce733da3e95ac2646d66c8360"
+
+
+def move_folder(source, target):
+    """Rename a folder. A virus scanner holding any file inside makes Windows refuse for a while."""
+    deadline = time.monotonic() + 60
+    while True:
+        try:
+            return source.rename(target)
+        except PermissionError:
+            if target.exists() or time.monotonic() > deadline:
+                raise
+            time.sleep(0.2)
 
 
 def extract(archive, root):
@@ -80,7 +93,7 @@ def copy_audio(source, game, *, repair=False):
                 continue
             dest.parent.mkdir(exist_ok=True, parents=True)
             shutil.copyfile(audio, dest)
-        queue.rename(game / ".wma")
+        move_folder(queue, game / ".wma")
 
 
 def check_wav(path):
@@ -148,7 +161,7 @@ def prepare(source):
             (game / "Game.ini").write_text("[Game]\nLibrary=RGSS102J.dll\nScripts=Data\\Scripts.rxdata\n"
                                            "Title=囧魂\nRTP1=\nRTP2=\nRTP3=\n", encoding="utf-8")
             (game / ".ready").write_text(ARCHIVE, encoding="ascii")
-            game.rename(CACHE)
+            move_folder(game, CACHE)
             imported = True
     if (not (CACHE / "Data/Scripts.rxdata").is_file()
             or not (CACHE / "Data/MapInfos.rxdata").is_file()

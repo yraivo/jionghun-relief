@@ -2,6 +2,7 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 13,
+  "atmosphere": "学园·薄荷晨光",
   "name": "★内 现代房间",
   "space": "interior",
   "fallback": [

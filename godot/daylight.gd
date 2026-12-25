@@ -17,8 +17,10 @@ const BOUNDARY_FOG_END := 17.0 # Ground extensions have at least 18 tiles of pad
 const CONTACT_PIXELS_PER_TILE := 10
 const ROOM_SHADOW_LAYER := 1 << 19
 const CANOPY_SHADOW_LAYER := 1 << 18
+const PLAYER_FILL_LAYER := 1 << 17
 const INTERIOR_LIGHT_BUDGET := 12
 const EXTERIOR_LIGHT_BUDGET := 14
+const PORCH_OFFSET := Vector3(0, 1.75, 0.82)
 const TABLE_CANDLE_COORD := [1, 209]
 # Source-sheet anchors for tiles whose shared spatial rule does not identify their fixture.
 const ROOM_FIXTURES := {
@@ -79,12 +81,18 @@ var tower: KarinTower
 var world: World
 var presets: Array[Dictionary] = []
 var environment := Environment.new()
+var vignette: ShaderMaterial
 var backdrop := ShaderMaterial.new()
 var boundary_fog: MeshInstance3D
 var fog_material: ShaderMaterial
 var painted_water: ShaderMaterial
 var sun := DirectionalLight3D.new()
+var player_fill: OmniLight3D
+var fill_target: Node3D
 var local_lights: Array[Dictionary] = []
+const PortalLight = preload("res://portal_light.gd")
+var portals: PortalLight
+var window_lights: Array[Dictionary] = []
 var pane_textures: Dictionary = {}
 var fireflies: GPUParticles3D
 var particles_material: StandardMaterial3D
@@ -97,6 +105,8 @@ var from: Dictionary = {}
 var to: Dictionary = {}
 var indoor: bool
 var ice: bool
+var profiled := false
+var tone_loss := Vector3.ZERO
 
 
 func setup(stage: World, pack: Dictionary, layout: Dictionary) -> void:
@@ -105,6 +115,9 @@ func setup(stage: World, pack: Dictionary, layout: Dictionary) -> void:
 	black_stage = str(stage.map["tileset"]["name"]).strip_edges() == "*黑屏"
 	default_panorama = stage.map["tileset"].get("panorama", {})
 	transition_seconds = float(pack["transition_seconds"])
+	var atmosphere_name: String = layout.get("atmosphere", world.rules.get("atmosphere", ""))
+	var atmosphere: Dictionary = pack.get("atmospheres", {}).get(atmosphere_name, {}) if not black_stage else {}
+	profiled = not atmosphere.is_empty()
 	var overrides: Dictionary = layout.get("environment", {})
 	var tileset_name := str(stage.map["tileset"]["name"]).to_lower()
 	var forest := not indoor and World.Spatial.has_word(tileset_name, ["森林", "树林", "forest", "woods"])
@@ -136,12 +149,21 @@ func setup(stage: World, pack: Dictionary, layout: Dictionary) -> void:
 			preset["sun"] = ["#f3f6ff", "#f4e2db", "#a3c7ff"][index]
 			if indoor:
 				preset["sun_energy"] *= 1.43
+		# Resolve sparse states after the legacy indoor/biome defaults. An explicit
+		# map value wins over its tileset, including the elevation of the sun.
+		var settings: Dictionary = atmosphere.get(key, {})
+		preset.merge(settings, true)
 		preset.merge(overrides.get(key, {}), true)
 		preset["night_amount"] = [0.0, 0.42, 1.0][index]
-		for field in ["ambient", "sun", "sky", "fog", "water"]:
+		preset.merge({"sun_angle": 1.0, "shadow_blur": 1.0, "glow_threshold": 0.90, "player_fill": 0.0,
+			"saturation": 1.0, "vignette": 0.17, "panorama_tint": "#ffffff",
+			"dust_color": Color("ffc986").lerp(Color("b3dfed"), preset["night_amount"]), "dust_opacity": 0.62})
+		for field in ["ambient", "sun", "sky", "fog", "water", "panorama_tint"]:
 			preset[field] = Color(preset[field])
+		if preset["dust_color"] is String:
+			preset["dust_color"] = Color(preset["dust_color"])
 		preset["sun_direction"] = XP.vec3(preset["sun_direction"])
-		if not indoor and not overrides.get(key, {}).has("sun_direction"):
+		if not indoor and not settings.has("sun_direction") and not overrides.get(key, {}).has("sun_direction"):
 			var direction: Vector3 = preset["sun_direction"]
 			direction.y = -Vector2(direction.x, direction.z).length() * [0.85, 0.52, 0.82][index]
 			preset["sun_direction"] = direction
@@ -180,6 +202,20 @@ func setup(stage: World, pack: Dictionary, layout: Dictionary) -> void:
 		else:
 			add_source(definition)
 	add_fixture_lights(layout)
+	if presets.any(func(p: Dictionary) -> bool: return p["player_fill"] > 0.0):
+		bind_fill_receivers()
+		player_fill = OmniLight3D.new()
+		player_fill.name = "PlayerFill"
+		player_fill.light_cull_mask = PLAYER_FILL_LAYER
+		player_fill.light_color = Color("#40486c")
+		player_fill.light_specular = 0.0
+		player_fill.omni_range = 7.2
+		player_fill.omni_attenuation = 0.5
+		player_fill.hide()
+		add_child(player_fill)
+	var porch: Dictionary = overrides.get("porch", atmosphere.get("porch", {}))
+	if not indoor and not porch.is_empty():
+		add_porch_lights(porch)
 	add_furniture_bounce()
 	var space_scene := panorama_visible and panorama_name.to_lower().contains("starlit")
 	if not indoor and not space_scene and tower == null:
@@ -194,15 +230,25 @@ func setup(stage: World, pack: Dictionary, layout: Dictionary) -> void:
 func add_vignette() -> void:
 	if vignette_shader == null:
 		vignette_shader = Shader.new()
-		vignette_shader.code = preload("res://rgss_screen_tone.gdshader").code.replace("#define RGSS_TONE_PASS", "// scene vignette")
-	var material := ShaderMaterial.new()
-	material.shader = vignette_shader
+		# Draw under RGSS tone and UI, with no screen read or extra pass.
+		vignette_shader.code = """
+shader_type canvas_item;
+render_mode unshaded;
+uniform float strength = 0.17;
+void fragment() {
+	vec2 radius = (UV - vec2(0.5)) * 2.0;
+	float corners = smoothstep(0.36, 1.82, dot(radius, radius));
+	COLOR = vec4(0.012, 0.017, 0.022, strength * corners);
+}
+"""
+	vignette = ShaderMaterial.new()
+	vignette.shader = vignette_shader
 	var layer := CanvasLayer.new()
 	layer.layer = -1
 	add_child(layer)
 	var corners := ColorRect.new()
 	corners.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	corners.material = material
+	corners.material = vignette
 	layer.add_child(corners)
 	corners.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
@@ -250,6 +296,7 @@ static func sky_shader() -> Shader:
 shader_type sky;
 render_mode disable_fog;
 uniform sampler2D artwork : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec4 panorama_tint : source_color = vec4(1.0);
 uniform bool has_artwork = false;
 uniform float image_aspect = 1.0;
 uniform float hue;
@@ -267,7 +314,7 @@ void sky() {
 		vec3 k = vec3(0.57735);
 		c = max(vec3(0.0), c * cos(hue) + cross(k, c) * sin(hue) + k * dot(k, c) * (1.0 - cos(hue)));
 		float pole = 1.0 - smoothstep(0.94, 1.0, abs(EYEDIR.y));
-		COLOR = mix(COLOR, c, edge.x * edge.y * pole);
+		COLOR = mix(COLOR, c * panorama_tint.rgb, edge.x * edge.y * pole);
 	}
 }
 """
@@ -479,7 +526,6 @@ func add_environment() -> void:
 	environment.glow_intensity = 0.39
 	environment.glow_strength = 1.0
 	environment.glow_bloom = 0.0
-	environment.glow_hdr_threshold = 0.90
 	environment.glow_hdr_scale = 0.82
 	environment.glow_hdr_luminance_cap = 3.8
 	environment.set_glow_level(2, 0.72)
@@ -566,8 +612,6 @@ void fragment() {
 func add_sun() -> void:
 	sun.name = "SunAndMoon"
 	sun.shadow_enabled = true
-	sun.shadow_bias = 0.029
-	sun.shadow_normal_bias = 0.33
 	sun.shadow_caster_mask &= ~ROOM_SHADOW_LAYER
 	sun.light_angular_distance = 1.0
 	sun.light_specular = 0.51
@@ -866,6 +910,28 @@ func add_fixture_lights(layout: Dictionary) -> void:
 				"range": 3.25, "color": "#ffbf8b", "energy": [0.79, 0.97, 1.30], "attenuation": 1.25})
 
 
+# Use only mounted door graphics, with the same page and visibility checks as
+# other event fixtures. No prop, marker, or new shadow caster is added.
+func add_porch_lights(porch: Dictionary) -> void:
+	for event: Dictionary in world.map["events"]:
+		var cell := Vector2i(event["x"], event["y"])
+		for page: Dictionary in event["pages"]:
+			var graphic: String = page["character_name"]
+			if graphic not in porch["graphics"]:
+				continue
+			var mount := world.fixture_placement(cell, graphic)
+			if mount.is_empty():
+				continue
+			var at := XP.vec3(mount["position"]) + PORCH_OFFSET
+			var source := {"kind": "spot", "position": [at.x, at.y, at.z],
+				"direction": [0, -1, -0.28], "angle": 57.0, "attenuation": 0.77,
+				"range": porch["range"], "energy": porch["energy"], "color": porch["color"],
+				"event_id": event["id"], "event_graphic": graphic, "fixture_kind": "porch"}
+			source["enabled"] = event_matches_light(source, XP.default_page(event))
+			add_source(source)
+			break
+
+
 # A few soft overhead pools model ambient task lighting in a furnished
 # interior. These never emit from sprites or register as game fixtures.
 func add_furniture_bounce() -> void:
@@ -1005,6 +1071,7 @@ func add_source(definition: Dictionary) -> void:
 	light.shadow_normal_bias = 0.24
 	add_child(light)
 	var beam: MeshInstance3D
+	var window_states: Array[Dictionary] = []
 	if light is SpotLight3D:
 		var direction := XP.vec3(definition["direction"]).normalized()
 		var global_direction := (world.global_basis * direction).normalized()
@@ -1016,7 +1083,19 @@ func add_source(definition: Dictionary) -> void:
 			light.shadow_enabled = true
 		if definition.get("beam", false) and not definition.has("event_id"):
 			var origin := XP.vec3(definition.get("beam_origin", definition["position"]))
-			beam = make_beam(origin, direction, light.light_color, float(definition["range"]))
+			if indoor and definition.get("gobo", false) and presets.any(func(p: Dictionary) -> bool: return p.has("window")):
+				# Confine the projected frame to the central rays. A broad cone
+				# puts almost all its light directly under the sill at sunset.
+				light.spot_angle = minf(light.spot_angle, 22.5)
+				light.spot_attenuation = 0.38
+				# Keep the authored arrays intact for reloads.
+				definition = definition.duplicate()
+				definition["energy"] = definition["energy"].duplicate()
+				definition["emission"] = definition.get("emission", [0, 0, 0]).duplicate()
+				window_states = project_window(definition, origin, direction)
+			var reach := beam_reach(origin, direction, light.spot_range) if window_states.is_empty() else float(window_states[0].reach)
+			if reach >= 0.4 or window_states.any(func(p: Dictionary) -> bool: return p.reach >= 0.4):
+				beam = make_beam(origin, direction, light.light_color, reach)
 	var emitter: Node3D
 	var materials: Array[ShaderMaterial] = []
 	if definition.has("emissive") or definition.has("tabletop"):
@@ -1028,6 +1107,9 @@ func add_source(definition: Dictionary) -> void:
 			if mesh != null:
 				materials.append(mesh.get_active_material(0))
 				mesh.reparent(emitter, false)
+	if not window_states.is_empty():
+		window_lights.append({"light": light, "materials": materials, "beam": beam,
+			"states": window_states, "current": window_states[0]})
 	local_lights.append({"light": light, "materials": materials, "emitter": emitter, "definition": definition,
 		"beam": beam, "enabled": definition.get("enabled", true), "energy": 0.0, "emission": 0.0})
 
@@ -1075,10 +1157,48 @@ static func gobo_texture() -> ImageTexture:
 	return window_gobo
 
 
-func make_beam(origin: Vector3, direction: Vector3, color: Color, distance: float) -> MeshInstance3D:
-	var wing := direction.cross(Vector3.UP).normalized()
-	if wing.length_squared() < 0.01:
-		wing = Vector3.RIGHT
+func project_window(definition: Dictionary, origin: Vector3, axis: Vector3) -> Array[Dictionary]:
+	# Sideways shift is relative to the pane, so even a rotated window shines inward.
+	var front := Vector3(axis.x, 0, axis.z).normalized()
+	var side := Vector3.UP.cross(front)
+	var projections: Array[Dictionary] = []
+	for index in presets.size():
+		var pane: Dictionary = presets[index].get("window", {})
+		var direction := axis
+		if pane.has("direction") and not front.is_zero_approx():
+			var ray := XP.vec3(pane["direction"])
+			direction = (front * ray.z + side * ray.x + Vector3.UP * ray.y).normalized()
+		var distance := float(pane.get("range", definition["range"]))
+		definition["energy"][index] *= float(pane.get("power", 1.0))
+		definition["emission"][index] *= float(pane.get("emission", 1.0))
+		projections.append({"direction": direction, "range": distance,
+			"color": Color(pane.get("color", definition["color"])),
+			"reach": beam_reach(origin, direction, distance)})
+	return projections
+
+
+func update_windows(weight: float) -> void:
+	for item in window_lights:
+		var start: Dictionary = item.start
+		var target: Dictionary = item.states[state]
+		var direction: Vector3 = start.direction.lerp(target.direction, weight).normalized()
+		var tint: Color = start.color.lerp(target.color, weight)
+		var distance := lerpf(start.range, target.range, weight)
+		var reach := lerpf(start.reach, target.reach, weight)
+		item.current = {"direction": direction, "color": tint, "range": distance, "reach": reach}
+		var spot: SpotLight3D = item.light
+		spot.look_at(spot.global_position + world.global_basis * direction)
+		spot.light_color = tint
+		spot.spot_range = distance
+		for material: ShaderMaterial in item.materials:
+			material.set_shader_parameter("tint", tint)
+		var beam: MeshInstance3D = item.beam
+		if beam != null:
+			beam.basis = beam_basis(direction, reach)
+			beam.material_override.set_shader_parameter("tint", tint)
+
+
+func beam_reach(origin: Vector3, direction: Vector3, distance: float) -> float:
 	var reach := distance * 0.62
 	if indoor:
 		# End the shaft at the supporting floor or the first opening into the void.
@@ -1100,18 +1220,26 @@ func make_beam(origin: Vector3, direction: Vector3, color: Color, distance: floa
 				break
 			entered = true
 		if not entered:
-			return null
-	if reach < 0.4:
-		return null
-	var end := origin + direction * reach
+			return 0.0
+	return reach if reach >= 0.4 else 0.0
+
+
+static func beam_basis(direction: Vector3, reach: float) -> Basis:
+	var wing := direction.cross(Vector3.UP).normalized()
+	if wing.length_squared() < 0.01:
+		wing = Vector3.RIGHT
+	return Basis(wing, direction.cross(wing), direction * maxf(0.001, reach))
+
+
+func make_beam(origin: Vector3, direction: Vector3, color: Color, reach: float) -> MeshInstance3D:
 	var beam := MeshInstance3D.new()
+	beam.transform = Transform3D(beam_basis(direction, reach), origin)
 	var mesh := SurfaceTool.new()
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	for index in range(4):
 		var uv := Vector2(index % 2, 1 if index >= 2 else 0)
-		var axis := origin.lerp(end, uv.y)
 		mesh.set_uv(uv)
-		mesh.add_vertex(axis + wing * (uv.x * 2.0 - 1.0) * lerpf(0.19, 0.47, uv.y))
+		mesh.add_vertex(Vector3((uv.x * 2.0 - 1.0) * lerpf(0.19, 0.47, uv.y), 0.0, uv.y))
 	beam.mesh = mesh.commit()
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var material := ShaderMaterial.new()
@@ -1141,7 +1269,8 @@ func update_event_lights(events: Dictionary) -> void:
 				available = event_matches_light(definition, actor.state)
 			else:
 				available = definition.get("event_named", false) or not World.Spatial.emitter_kind(graphic).is_empty()
-			item["light"].position = to_local(actor.global_position + Vector3(0, 0.98, 0.13))
+			var offset := PORCH_OFFSET if definition.get("fixture_kind") == "porch" else Vector3(0, 0.98, 0.13)
+			item["light"].position = to_local(actor.global_position + offset)
 		item["enabled"] = available
 
 
@@ -1211,6 +1340,8 @@ func make_motes(definition: Dictionary) -> GPUParticles3D:
 
 
 func set_state(index: int, immediate: bool = false) -> void:
+	if portals != null:
+		portals.begin_transition()
 	var previous := state
 	state = index
 	from = current.duplicate()
@@ -1218,6 +1349,8 @@ func set_state(index: int, immediate: bool = false) -> void:
 	progress = 1.0 if immediate else 0.0
 	if from.is_empty():
 		from = presets[previous]
+	for item in window_lights:
+		item.start = item.current
 	for item in local_lights:
 		item["from_energy"] = item["energy"]
 		item["from_emission"] = item["emission"]
@@ -1229,6 +1362,11 @@ func advance(delta: float) -> void:
 	if tower != null:
 		update_tower_view()
 	update_panorama()
+	if profiled:
+		var loss := screen_light_loss()
+		if loss != tone_loss:
+			tone_loss = loss
+			apply_lighting()
 	if progress < 1.0:
 		progress = minf(progress + delta / maxf(transition_seconds, 0.001), 1.0)
 		apply_state(smoothstep(0.0, 1.0, progress))
@@ -1246,19 +1384,67 @@ func advance(delta: float) -> void:
 		canopy.position.z = world.size.y * 0.5 + sin(elapsed * 0.10) * 0.48
 
 
+# Live frames update the overlay after daylight. Still captures prepare it first.
+# Read the same authored RGB offset without changing RGSS tone, gray or fades.
+func screen_light_loss() -> Vector3:
+	var host := get_parent()
+	var live: Variant = host.get("live")
+	var tone := Vector4.ZERO
+	if live is Dictionary and live.has("screen"):
+		var values: Array = live["screen"]["tone"]
+		tone = Vector4(values[0], values[1], values[2], values[3]) / 255.0
+	else:
+		var overlay: Variant = host.get("overlay")
+		if overlay != null and overlay.screen_tone.visible:
+			tone = overlay.tone_material.get_shader_parameter("tone")
+	return Vector3(-tone.x, -tone.y, -tone.z).max(Vector3.ZERO)
+
+
+func apply_lighting() -> void:
+	var ambient: Color = current["ambient"]
+	var key: Color = current["sun"]
+	var energy := float(current["ambient_energy"])
+	var sun_energy := float(current["sun_energy"])
+	if tone_loss != Vector3.ZERO:
+		# Leave headroom for subtractive XP night scenes. Cap compensation so
+		# a deliberate fade can continue all the way to black.
+		var peak := tone_loss[tone_loss.max_axis_index()]
+		var blend := clampf(peak / 0.43, 0.0, 1.0)
+		var light := Vector3.ONE - (Vector3.ONE * peak - tone_loss) * 0.75
+		var fill := Color(light.x, light.y, light.z)
+		ambient = ambient.lerp(fill, blend * 0.94)
+		key = key.lerp(fill, blend * 0.72)
+		energy = lerpf(energy, 1.20 if indoor else 0.97, blend * (0.4 + 0.6 * blend))
+		sun_energy = lerpf(sun_energy, 0.66 if indoor else 1.54, blend)
+	environment.ambient_light_color = ambient
+	environment.ambient_light_energy = energy
+	sun.light_color = key
+	sun.light_energy = sun_energy
+
+
 func apply_state(weight: float) -> void:
-	for field in ["ambient", "sun", "sky", "fog", "water", "sun_direction"]:
+	if portals != null:
+		portals.set_hour(state, weight)
+	for field in ["ambient", "sun", "sky", "fog", "water", "sun_direction", "dust_color", "panorama_tint"]:
 		current[field] = from[field].lerp(to[field], weight)
-	for field in ["ambient_energy", "sun_energy", "fog_density", "exposure", "shadow", "fireflies", "night_amount", "sun_shadow"]:
+	for field in ["ambient_energy", "sun_energy", "fog_density", "exposure", "shadow", "fireflies",
+			"night_amount", "sun_shadow", "sun_angle", "shadow_blur", "glow_threshold", "player_fill",
+			"saturation", "vignette", "dust_opacity"]:
 		current[field] = lerpf(float(from[field]), float(to[field]), weight)
-	environment.ambient_light_color = current["ambient"]
-	environment.ambient_light_energy = current["ambient_energy"]
+	if vignette != null:
+		vignette.set_shader_parameter("strength", current["vignette"])
+	update_windows(weight)
+	apply_lighting()
 	environment.tonemap_exposure = current["exposure"]
+	environment.glow_hdr_threshold = current["glow_threshold"]
+	environment.adjustment_saturation = current["saturation"]
+	environment.adjustment_enabled = not is_equal_approx(environment.adjustment_saturation, 1.0)
 	environment.fog_light_color = current["fog"]
 	environment.background_color = Color.BLACK if black_stage else Color("#120f12")
 	# At the audit camera's 55-tile distance, aerial veiling stays below 7%.
 	environment.fog_density = clampf(float(current["fog_density"]) * 0.18, 0.0, 0.00125)
 	var sky_color: Color = current["sky"]
+	backdrop.set_shader_parameter("panorama_tint", current["panorama_tint"])
 	var horizon := sky_color.lerp(current["fog"], 0.28)
 	var below := horizon.darkened(0.24)
 	for material in [backdrop, fog_material]:
@@ -1270,16 +1456,22 @@ func apply_state(weight: float) -> void:
 		var material: ShaderMaterial = group["material"]
 		material.set_shader_parameter("sky_horizon", horizon)
 		material.set_shader_parameter("sky_below", below)
-	sun.light_color = current["sun"]
-	sun.light_energy = current["sun_energy"]
 	sun.shadow_opacity = current["sun_shadow"]
-	sun.look_at(sun.position + current["sun_direction"])
+	sun.light_angular_distance = current["sun_angle"]
+	sun.shadow_blur = current["shadow_blur"]
+	var direction: Vector3 = current["sun_direction"]
+	# At grazing angles a shadow texel covers more of the receiving plane.
+	# Prefer a normal offset so that feet still meet their cast shadows.
+	var grazing := 1.0 - smoothstep(0.36, 0.72, absf(direction.normalized().y))
+	sun.shadow_bias = lerpf(0.035, 0.065, grazing)
+	sun.shadow_normal_bias = lerpf(0.65, 1.15, grazing)
+	sun.look_at(sun.position + direction)
 	if canopy != null:
 		canopy.visible = float(current["night_amount"]) < 0.76
 	if dust != null:
 		var material := (dust.draw_pass_1 as QuadMesh).material as StandardMaterial3D
-		var tint := Color("ffc986").lerp(Color("b3dfed"), float(current["night_amount"]))
-		material.albedo_color = Color(tint, 0.62)
+		var tint: Color = current["dust_color"]
+		material.albedo_color = Color(tint, current["dust_opacity"])
 		material.emission = tint
 	if fireflies != null:
 		fireflies.amount_ratio = current["fireflies"]
@@ -1312,9 +1504,48 @@ func animate_weather(weight: float) -> void:
 	update_light_budget()
 
 
+func bind_fill_receivers() -> void:
+	# Include painted ground shadows and slopes so crossing a tile boundary
+	# doesn't switch the fill off. Leave roofs, foliage and water alone.
+	for node in world.get_children():
+		if not node is MeshInstance3D or node.mesh == null or node.mesh.get_surface_count() == 0:
+			continue
+		var material := node.get_active_material(0) as Material
+		if material == null:
+			continue
+		if material == world.shadow_material or material == world.overlay_material \
+				or (material is StandardMaterial3D and material.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR) \
+				or (material is ShaderMaterial and material.shader == World.SURFACE and material.get_shader_parameter("ground_surface")):
+			node.layers |= PLAYER_FILL_LAYER
+
+
+func update_player_fill() -> void:
+	var energy := float(current["player_fill"])
+	if energy <= 0.005:
+		player_fill.hide()
+		return
+	# Portal preloading builds the lights before the live actor exists.
+	if not is_instance_valid(fill_target):
+		fill_target = world.get_node_or_null("RGSSActors/Player") as Node3D
+		if fill_target == null:
+			fill_target = get_parent().get_node_or_null("Player") as Node3D
+	var figure := fill_target.get("figure") as Sprite3D if fill_target != null else null
+	player_fill.visible = figure != null and figure.is_visible_in_tree()
+	if player_fill.visible:
+		# The visibility pass temporarily clears all layers to hide the sprite.
+		if figure.layers != 0 and not (figure.layers & PLAYER_FILL_LAYER):
+			figure.layers |= PLAYER_FILL_LAYER
+		player_fill.global_position = fill_target.global_position + Vector3(0.0, 0.94, 0.28)
+		player_fill.light_energy = energy * figure.modulate.a
+
+
 func update_light_budget() -> void:
 	var camera := get_viewport().get_camera_3d()
 	var budget := INTERIOR_LIGHT_BUDGET if indoor else EXTERIOR_LIGHT_BUDGET
+	if player_fill != null:
+		update_player_fill()
+		if player_fill.visible:
+			budget -= 1
 	var candidates: Array[Vector2] = []
 	for index in range(local_lights.size()):
 		var item := local_lights[index]

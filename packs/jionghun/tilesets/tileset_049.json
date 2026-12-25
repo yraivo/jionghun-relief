@@ -2,8 +2,12 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 49,
+  "atmosphere": "友引·晴空街巷",
   "name": "外 WANDLERLAND",
   "space": "exterior",
+  "south_grass_ids": [384],
+  "edge_details": [[3, 0], [7, 0], [3, 1], [4, 1]],
+  "edge_repeat": [[2, 4], [1, 1], [0, 4]],
   "cutout_shadow_color": "#635c74",
   "fallback": [
     {
@@ -168,6 +172,8 @@
         ]
       ]
     },
+    {"name": "圆冠树", "class": "billboard", "projection": "stack", "rects": [[5, 15, 3, 4]],
+      "foot_px": 30, "wind": 0.055, "complete_edges": true, "clean_shadow": true},
     {
       "name": "巨树冠、根系和花圃",
       "class": "billboard",

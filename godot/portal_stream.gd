@@ -77,11 +77,15 @@ static func bake(destination: World, id: int, folder: String, exports: String, r
 
 
 func poll(id: int, time_state: int, hero: Dictionary) -> void:
+	# Suppress repeated attempts at the same door only while its hint is active.
+	# Leaving the door or landing on the map allows the next visit to prefetch.
+	if failed != id:
+		failed = 0
 	if worker.is_started():
 		if worker.is_alive():
 			return
 		if worker.wait_to_finish() != true:
-			failed = target
+			failed = target if target == id else 0
 			discard()
 			return
 		phase = Phase.GEOMETRY

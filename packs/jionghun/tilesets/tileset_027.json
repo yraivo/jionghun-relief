@@ -2,6 +2,7 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 27,
+  "atmosphere": "怪界·猩红斜阳",
   "name": "外 怪物世界",
   "space": "exterior",
   "fallback": [

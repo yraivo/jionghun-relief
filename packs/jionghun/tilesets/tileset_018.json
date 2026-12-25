@@ -2,8 +2,11 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 18,
+  "atmosphere": "海岸·盐白日光",
   "name": "★外 海边",
   "space": "exterior",
+  "south_grass_ids": [288],
+  "edge_details": [[3, 0], [3, 1], [2, 2], [5, 2], [3, 10], [3, 14]],
   "fallback": [
     {
       "priority_min": 1,

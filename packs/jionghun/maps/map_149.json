@@ -1,0 +1,11 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/map",
+  "schema_version": 1,
+  "map_id": 149,
+  "tileset_id": 28,
+  "environment": {
+    "day": {"ambient": "#ffffff", "ambient_energy": 0.76, "sun": "#ffffff", "sun_energy": 1.25, "glow_threshold": 1.6},
+    "dusk": {"ambient": "#ffffff", "ambient_energy": 0.73, "sun": "#ffffff", "sun_energy": 1.15, "glow_threshold": 1.6},
+    "night": {"ambient": "#ffffff", "ambient_energy": 0.65, "sun": "#ffffff", "sun_energy": 0.86, "glow_threshold": 1.6}
+  }
+}

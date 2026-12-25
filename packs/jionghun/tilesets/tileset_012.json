@@ -2,6 +2,7 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 12,
+  "atmosphere": "木室·斜窗暖木",
   "name": "内 友引山田家",
   "space": "interior",
   "fallback": [
@@ -14,6 +15,7 @@
     {"slot": 3, "name": "055-Wall03", "class": "wall", "projection": "sill", "height": 0.22, "color": "#beb391", "void_color": "#3a3a3a"}
   ],
   "tiles": [
+    {"name": "嵌墙橱柜", "class": "wall", "projection": "building_wall", "rects": [[7, 5, 1, 2]], "side_tile": [1, 6]},
     {"name": "地板、踏步和门槛", "class": "ground", "projection": "overlay", "coords": [[0, 0], [2, 0]]},
     {"name": "墙身与屋面", "class": "wall", "projection": "facade", "coords": [[0, 5], [1, 5], [3, 5], [0, 6], [1, 6], [3, 6], [4, 7], [3, 8], [4, 8], [5, 8]]},
     {"name": "空白或缺少图像的图块", "class": "ground", "projection": "overlay", "coords": [[0, 7]]},

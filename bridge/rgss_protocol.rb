@@ -117,10 +117,11 @@ module RGSSBridge
     CAPABILITY_NAMES = DEFAULT_CAPABILITIES.keys.map(&:to_s).freeze
     DEBUG_KEYS = %i[noclip free_roam].freeze
 
-    attr_reader :classic, :rendered_map, :toast_ack, :speed, :debug, :capabilities
+    attr_reader :classic, :rendered_map, :toast_ack, :speed, :debug, :capabilities, :connection_id
 
     def initialize(port, input)
       @server = TCPServer.new("127.0.0.1", port)
+      @connection_id = 0
       @input = input
       @initial_capabilities = initial_capabilities
       @disabled_capabilities = {}
@@ -160,6 +161,7 @@ module RGSSBridge
         return if peer == :wait_readable
 
         @peer = peer
+        @connection_id += 1
         @peer.setsockopt(Socket::IPPROTO_TCP, Socket::TCP_NODELAY, 1)
         @peer.setsockopt(Socket::SOL_SOCKET, Socket::SO_SNDBUF, 512 * 1024)
       end

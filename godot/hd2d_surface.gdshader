@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 
 #include "res://pixel_relief.gdshaderinc"
+#include "res://scene_focus.gdshaderinc"
 
 uniform sampler2D tiles : source_color, hint_default_white, filter_nearest, repeat_disable;
 uniform sampler2D pbr_normal : hint_normal, filter_nearest, repeat_disable;
@@ -12,6 +13,11 @@ uniform bool outdoor_relief = false;
 uniform bool subdue_plinth = false;
 uniform int cave_material = 0;
 uniform bool ground_surface = false;
+uniform float pixel_light = 0.0;
+uniform vec3 sky_projection = vec3(0.0);
+uniform bool atlas_floor = false;
+uniform float shallow_motion = 0.0;
+uniform sampler2D shallow_slots : filter_nearest, repeat_disable;
 uniform bool contact_enabled = false;
 uniform sampler2D contact_field : filter_linear, repeat_disable;
 uniform vec3 contact_origin;
@@ -20,6 +26,7 @@ uniform bool peek_enabled = false;
 uniform float peek_yaw = 0.0;
 uniform vec3 reveal_center = vec3(-1000.0, -1000.0, 0.0);
 uniform float reveal_radius = 0.0;
+instance uniform bool canopy = false;
 instance uniform float neighbor_softness = 0.0;
 varying float height_fraction;
 varying flat float camera_pass;
@@ -46,6 +53,7 @@ void vertex() {
 }
 
 void fragment() {
+	LIGHT_VERTEX = VERTEX + pixel_light * texel_light_offset(VERTEX, UV * vec2(textureSize(tiles, 0)));
 	vec4 pixel = texture(tiles, UV);
 	if (pixel.a < 0.5) {
 		discard;
@@ -64,6 +72,10 @@ void fragment() {
 	if (reveal_radius > 0.0 && camera_pass > 0.5 && -VERTEX.z < reveal_center.z - 0.14) {
 		float radial = distance(SCREEN_UV * VIEWPORT_SIZE, reveal_center.xy) / reveal_radius;
 		float coverage = mix(0.18, 1.0, smoothstep(0.34, 1.0, radial));
+		if (canopy) {
+			// Leave the feet and a short stretch of path clear even under overlapping branches.
+			coverage = smoothstep(0.52, 1.32, radial);
+		}
 		vec2 pixel_position = floor(SCREEN_UV * VIEWPORT_SIZE);
 		float threshold = fract(52.9829189 * fract(dot(pixel_position, vec2(0.06711056, 0.00583715))));
 		if (threshold > coverage) {
@@ -73,7 +85,7 @@ void fragment() {
 	float facing_up = abs(dot(normalize(NORMAL), VIEW_MATRIX[1].xyz));
 	float side = 1.0 - smoothstep(0.15, 0.86, facing_up);
 	vec3 tint = ground_surface ? vec3(1.0) : mix(vec3(0.89, 0.90, 0.92), vec3(1.04, 1.02, 1.0), height_fraction);
-	if (outdoor_relief) {
+	if (outdoor_relief && !atlas_floor) {
 		tint *= mix(vec3(1.025, 1.018, 1.0), vec3(0.78, 0.81, 0.85), side);
 	}
 	if (subdue_plinth && local_height < -0.009) {
@@ -85,6 +97,8 @@ void fragment() {
 			step(vec3(0.04045), vertex_color));
 	}
 	ALBEDO = pixel.rgb * vertex_color * tint;
+	vec3 world_point = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	ALBEDO *= sky_transmission(world_point, sky_projection, TIME);
 	vec4 orm = vec4(1.0, ground_surface ? 0.92 : 1.0, 0.0, 0.0);
 	vec3 tangent_normal = vec3(0.0, 0.0, 1.0);
 	if (pbr_enabled) {
@@ -114,9 +128,25 @@ void fragment() {
 	ROUGHNESS = clamp(roughness - 0.09 * polished, 0.23, 1.0);
 	SPECULAR = mix(ground_surface ? 0.15 : 0.0, 0.45, polished);
 	AO = mix(1.0, orm.r, 0.73);
+	if (atlas_floor) {
+		// Match the original StandardMaterial3D ground response.
+		ROUGHNESS = orm.g;
+		SPECULAR = 0.19;
+		AO = orm.r;
+	}
 	if (contact_enabled) {
-		vec3 world_point = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		AO *= contact_ambient(contact_field, world_point, contact_origin, contact_inverse_size);
 	}
 	AO_LIGHT_AFFECT = 0.0;
+	if (shallow_motion > 0.0 && texture(shallow_slots, UV).r > 0.5) {
+		vec2 p = floor((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz * 32.0) / 32.0;
+		float t = floor(TIME * 12.0) / 12.0;
+		float drift = sin(p.x * 1.2 + p.y * 2.5 - t * 0.32);
+		float stream = sin(p.x * 4.8 - t * 1.1 + 1.5 * sin(p.y * 5.2 + t + drift));
+		float cross_wave = sin(p.y * 10.5 + t * 0.68 + stream * 1.8 + drift);
+		float caustic = 1.0 - smoothstep(0.04, 0.25, abs(stream - cross_wave * 0.65));
+		float flash = smoothstep(0.91, 0.99, sin(p.y * 28.0 + t * 1.5 + stream)) * max(0.0, cross_wave);
+		ALBEDO += shallow_motion * vec3(0.26, 0.70, 0.78) * (0.085 * caustic + 0.26 * flash);
+	}
+	ALBEDO *= scene_transmission(world_point, 1.0);
 }

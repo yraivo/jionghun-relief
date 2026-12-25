@@ -85,6 +85,8 @@ class MapCapture extends Main:
 	var probe: SceneTree
 	var results := {}
 	var framing := {}
+	var player_pixels := {}
+	var saves: Array[int] = []
 	var capture_fog: ColorRect
 	var classic_preview: TextureRect
 	var canvas_background: ColorRect
@@ -156,7 +158,10 @@ class MapCapture extends Main:
 				if not prepare_canvas(capture):
 					fail("Could not prepare " + filename)
 					return
-			if not await save_frame(filename, int(capture.get("settle_frames", 5))):
+			if bool(capture.get("measure_player", false)):
+				if not await survey_frame(filename, int(capture.get("settle_frames", 5)), capture.get("near", [])):
+					return
+			elif not await save_frame(filename, int(capture.get("settle_frames", 5))):
 				return
 			if kind == "map":
 				var target := camera.position - camera.basis.z * camera_distance
@@ -188,11 +193,123 @@ class MapCapture extends Main:
 				unlock_shot()
 		for id in columns:
 			results[id] = probe.visibility_summary(columns[id], true)
+		for task in saves:
+			WorkerThreadPool.wait_for_task_completion(task)
+		if not player_pixels.is_empty() and not probe.write_json("player.json", player_pixels):
+			fail("Could not write player visibility")
+			return
 		if not probe.write_json("visibility.json", {"maps": results, "shots": measurements}) \
 				or not probe.write_json("framing.json", framing):
 			fail("Could not write capture measurements")
 			return
 		get_tree().quit()
+
+	# One readback serves both the picture and the player count. PNG encoding
+	# runs on worker threads because it costs more than drawing the frame.
+	func survey_frame(filename: String, settle_frames: int, near: Array) -> bool:
+		for index in settle_frames:
+			await RenderingServer.frame_post_draw
+		var image := get_viewport().get_texture().get_image()
+		if image == null or image.get_size() != CAPTURE_SIZE:
+			fail("The viewport did not render " + filename)
+			return false
+		if walker.figure.visible:
+			player_pixels[filename] = await measure_player(image)
+			if not near.is_empty():
+				player_pixels[filename]["floor"] = await measure_floor(near)
+		image.convert(Image.FORMAT_RGB8)
+		var path := capture_dir.path_join(filename)
+		if saves.size() >= 12:
+			WorkerThreadPool.wait_for_task_completion(saves.pop_front())
+		saves.append(WorkerThreadPool.add_task(func() -> void:
+			if image.save_png(path) != OK:
+				printerr("ERROR: Could not write " + path)))
+		return true
+
+	# Count screen pixels the player actually owns: draw once more without the
+	# sprite and compare inside its projected box. `visible` stays true so the
+	# production cutaway around the player does not switch off.
+	func measure_player(before: Image) -> Dictionary:
+		var foot := walker.position
+		var head := foot + Vector3.UP * (walker.figure.position.y * 2.0 + 0.031)
+		var a := camera.unproject_position(foot)
+		var b := camera.unproject_position(head)
+		var height := absf(a.y - b.y)
+		var box := Rect2i(Vector2i(int(minf(a.x, b.x) - height * 0.45), int(b.y)),
+			Vector2i(int(height * 0.9), int(height))).intersection(Rect2i(Vector2i.ZERO, CAPTURE_SIZE))
+		var result := {"height": height, "box": [box.position.x, box.position.y, box.size.x, box.size.y], "pixels": 0}
+		if not box.has_area():
+			return result
+		var figure_layers := walker.figure.layers
+		var contact_layers := walker.contact.layers
+		walker.figure.layers = 0
+		walker.contact.layers = 0
+		for index in 2:
+			await RenderingServer.frame_post_draw
+		var after := get_viewport().get_texture().get_image()
+		walker.figure.layers = figure_layers
+		walker.contact.layers = contact_layers
+		var count := 0
+		for y in range(box.position.y, box.end.y):
+			for x in range(box.position.x, box.end.x):
+				var p := before.get_pixel(x, y)
+				var q := after.get_pixel(x, y)
+				if absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b) > 0.12:
+					count += 1
+		result["pixels"] = count
+		return result
+
+	# Share of the nearby walkable floor that is really on screen. The cutaway
+	# keeps the player visible even when a tree covers every path around them.
+	func measure_floor(cells: Array) -> Variant:
+		var mesh := PlaneMesh.new()
+		mesh.size = Vector2(0.7, 0.7)
+		var paint := StandardMaterial3D.new()
+		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		paint.albedo_color = Color(1.0, 0.0, 1.0)
+		paint.disable_fog = true
+		paint.disable_receive_shadows = true
+		mesh.material = paint
+		var marks := MultiMesh.new()
+		marks.transform_format = MultiMesh.TRANSFORM_3D
+		marks.mesh = mesh
+		marks.instance_count = cells.size()
+		var region := Rect2()
+		for index in cells.size():
+			var point := world.actor_surface_point(Vector2(XP.grid(cells[index])) + Vector2(0.5, 0.5)) + Vector3.UP * 0.05
+			marks.set_instance_transform(index, Transform3D(Basis(), point))
+			for corner: Vector3 in [Vector3(-0.35, 0, -0.35), Vector3(0.35, 0, -0.35), Vector3(-0.35, 0, 0.35), Vector3(0.35, 0, 0.35)]:
+				var at := Rect2(camera.unproject_position(point + corner), Vector2.ONE)
+				region = at if not region.has_area() else region.merge(at)
+		var box := Rect2i(region).intersection(Rect2i(Vector2i.ZERO, CAPTURE_SIZE))
+		if not box.has_area():
+			return null
+		var painted := MultiMeshInstance3D.new()
+		painted.multimesh = marks
+		painted.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		world.add_child(painted)
+		var frames: Array[Image] = []
+		for pass_index in 3:
+			painted.visible = pass_index > 0
+			paint.no_depth_test = pass_index == 2
+			for index in 2:
+				await RenderingServer.frame_post_draw
+			frames.append(get_viewport().get_texture().get_image())
+		painted.queue_free()
+		var shown := 0
+		var total := 0
+		for y in range(box.position.y, box.end.y, 2):
+			for x in range(box.position.x, box.end.x, 2):
+				var plain := frames[0].get_pixel(x, y)
+				if magenta_gain(plain, frames[2].get_pixel(x, y)) > 0.12:
+					total += 1
+					if magenta_gain(plain, frames[1].get_pixel(x, y)) > 0.12:
+						shown += 1
+		return snappedf(float(shown) / total, 0.001) if total > 0 else null
+
+	static func magenta_gain(plain: Color, painted: Color) -> float:
+		return (painted.r + painted.b) * 0.5 - painted.g - (plain.r + plain.b) * 0.5 + plain.g
 
 	func prepare_map(capture: Dictionary) -> bool:
 		var id := int(capture["map_id"])

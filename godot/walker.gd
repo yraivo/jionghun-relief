@@ -83,6 +83,7 @@ var climbing := false
 var walking_sheet: Texture2D
 var climbing_sheet: Texture2D
 var contact: Sprite3D
+var event_figures: Dictionary = {}
 
 
 func setup(stage: World, player: Dictionary, spawn: Vector2i) -> bool:
@@ -103,7 +104,9 @@ func setup(stage: World, player: Dictionary, spawn: Vector2i) -> bool:
 	for event in stage.map["events"]:
 		var page := XP.default_page(event)
 		var sprite := stage.get_node_or_null("Event%d" % int(event["id"])) as Sprite3D
-		if sprite != null and not page.get("always_on_top", false):
+		if sprite != null and not page.get("always_on_top", false) and not stage.is_ground_event(page["character_name"]):
+			if not page.get("through", false) and not sprite.material_override.get_shader_parameter("face_camera"):
+				event_figures[sprite] = sprite.modulate.a
 			var foot := sprite.position.y - sprite.texture.get_height() * sprite.pixel_size / 8.0 + 0.031
 			var ground := stage.ground_height(Vector2(sprite.position.x, sprite.position.z))
 			if absf(foot - ground) < 0.2:
@@ -121,6 +124,15 @@ func setup(stage: World, player: Dictionary, spawn: Vector2i) -> bool:
 			blocked_events[Vector2i(event["x"], event["y"])] = true
 	teleport(spawn)
 	return true
+
+
+func fade_event(sprite: Sprite3D, fade: float) -> void:
+	var opacity: float = event_figures[sprite]
+	var alpha := opacity * (1.0 - fade)
+	if not is_equal_approx(sprite.modulate.a, alpha):
+		if is_equal_approx(sprite.modulate.a, opacity) or fade == 0.0:
+			XP.set_actor_material(sprite, false, "translucent" if fade > 0.0 else "opaque")
+		sprite.modulate.a = alpha
 
 
 func teleport(to: Vector2i, offset: Vector2 = Vector2.ZERO) -> void:

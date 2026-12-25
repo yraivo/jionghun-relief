@@ -5,13 +5,17 @@ const BACKDROP = preload("res://hd2d_battle_backdrop.gdshader")
 const SPRITE = preload("res://hd2d_battle_sprite.gdshader")
 const PICTURE = preload("res://rgss_picture.gdshader")
 const SIZE := Vector2(1280, 720)
-const INK := Color("#f8efd9")
-const GOLD := Color("#edc879")
-const MUTED := Color("#c0b59e")
-const HP := Color("#92cd9c")
-const SP := Color("#7ac7df")
-const PANEL := Color(0.037, 0.050, 0.060, 0.94)
+const UI = preload("res://hd2d_ui.gd")
+const INK := UI.INK
+const MUTED := UI.MUTED
+const HP := UI.HP
+const COMMAND_HELP := {
+	"攻击": "对敌方单体进行普通攻击。", "防御": "采取防御姿态。", "物品": "选择要使用的物品。",
+	"技能": "选择要使用的技能。", "特技": "选择要使用的特技。", "逃跑": "尝试脱离战斗。", "战斗": "选择角色的行动。"
+}
 
+var ui: UI
+var dialogue := preload("res://hd2d_dialogue.gd").new()
 var canvas := Node2D.new()
 var base := Node2D.new()
 var backdrop := Sprite2D.new()
@@ -29,7 +33,6 @@ var pictures: Dictionary = {}
 var figures: Dictionary = {}
 var plays: Array[Dictionary] = []
 var numbers: Array[Dictionary] = []
-var panel_styles: Dictionary = {}
 var blend_shaders: Array[Shader] = [SPRITE]
 var picture_shaders: Array[Shader] = [PICTURE]
 var shadow_texture: GradientTexture2D
@@ -50,6 +53,7 @@ func setup(game: String, exports: String, typeface: Font) -> void:
 	layer = 9
 	hide()
 	font = typeface
+	ui = UI.new(hud, font)
 	assets = XP.new(game, {"used_tiles": []}, false)
 	animations = XP.read_json(exports.path_join("animations.json"), true)
 	add_child(canvas)
@@ -68,6 +72,9 @@ func setup(game: String, exports: String, typeface: Font) -> void:
 	backdrop.material = shader_material(BACKDROP)
 	hud.draw.connect(draw_hud)
 	story.draw.connect(draw_story)
+	story.add_child(dialogue)
+	dialogue.size = SIZE
+	dialogue.setup(font, assets)
 	for operation in ["blend_add", "blend_sub"]:
 		var effect_shader := Shader.new()
 		effect_shader.code = SPRITE.code.replace("blend_mix", operation)
@@ -176,6 +183,7 @@ func _process(delta: float) -> void:
 		command_open = 0.0
 	command_open = move_toward(command_open, 1.0, delta * 7.0)
 	result_open = move_toward(result_open, 1.0 if state.get("result") != null else 0.0, delta * 5.0)
+	dialogue.present(state.message if state.get("message") is Dictionary else {})
 	hud.queue_redraw()
 	story.queue_redraw()
 
@@ -191,6 +199,7 @@ func set_backdrop(image: Texture2D, tone: Vector4) -> void:
 	else:
 		backdrop.scale = SIZE / image.get_size()
 	backdrop.material.set_shader_parameter("tone", tone)
+	backdrop.material.set_shader_parameter("targeting", not target_key().is_empty())
 
 
 static func key_for(side: String, index: int) -> String:
@@ -264,6 +273,9 @@ func update_figures(side: String, battlers: Array, delta: float) -> void:
 		elif sprite.texture == null or prior.get("battler_name") != entry["battler_name"]:
 			sprite.texture = texture("Battlers", entry["battler_name"])
 		var opacity := float(entry["opacity"]) / 255.0
+		var target := target_key()
+		var light := 1.0 if target.is_empty() else (1.22 if key == target else 0.52)
+		sprite.modulate = Color(light, light, light)
 		sprite.modulate.a = minf(opacity, 1.0 - fall * 0.68) if fall < 1.0 else opacity
 		if entry["blink"]:
 			flash = maxf(flash, (0.5 + 0.5 * sin(seconds * 10.0)) * 0.22)
@@ -459,35 +471,18 @@ func current_window() -> String:
 	return ""
 
 
-func panel(node: Node2D, rect: Rect2, focused: bool = false, opacity: float = 1.0) -> void:
-	var key := Vector2i(int(focused), roundi(opacity * 20.0))
-	if not panel_styles.has(key):
-		var style := StyleBoxFlat.new()
-		style.bg_color = PANEL
-		style.bg_color.a *= key.y / 20.0
-		style.border_color = GOLD if focused else Color(0.59, 0.49, 0.31, 0.78)
-		style.set_border_width_all(1)
-		style.border_width_left = 2 if focused else 1
-		style.set_corner_radius_all(8)
-		style.shadow_color = Color(0.0, 0.0, 0.0, 0.36)
-		style.shadow_size = 8
-		style.shadow_offset = Vector2(1, 3)
-		panel_styles[key] = style
-	node.draw_style_box(panel_styles[key], rect)
+func target_key() -> String:
+	for side in ["actor", "enemy"]:
+		var selected: Variant = state.get("arrow_" + side)
+		if selected is Dictionary:
+			return key_for(side, int(selected.index))
+	return ""
 
 
-func write(node: Node2D, at: Vector2, value: String, size: int, color: Color = INK,
-		width: float = -1.0, alignment: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	if not value.is_empty():
-		node.draw_string(font, at, value, alignment, width, size, color)
-
-
-func meter(node: Node2D, rect: Rect2, fraction: float, color: Color) -> void:
-	node.draw_rect(rect, Color(0.65, 0.7, 0.70, 0.16))
-	var fill := Rect2(rect.position, Vector2(rect.size.x * clampf(fraction, 0, 1), rect.size.y))
-	if fill.has_area():
-		node.draw_rect(fill, color.darkened(0.28))
-		node.draw_rect(Rect2(fill.position, Vector2(fill.size.x, fill.size.y / 2.0)), color)
+func meter(rect: Rect2, fraction: float, color: Color) -> void:
+	hud.draw_rect(rect, Color(0, 0, 0, 0.65))
+	rect.size.x *= clampf(fraction, 0, 1)
+	hud.draw_rect(rect, color)
 
 
 func draw_hud() -> void:
@@ -496,186 +491,188 @@ func draw_hud() -> void:
 	if state.has("gameover"):
 		draw_gameover()
 		return
-	var enemies: Array = state["enemies"]
-	for enemy in enemies:
+	ui.set_resolution()
+	for enemy in state.enemies:
 		draw_enemy(enemy)
-	for event in numbers:
-		draw_damage(event)
 	draw_party()
 	draw_battle_header()
-	match command_key:
-		"actor_command", "party_command":
-			draw_commands(state[command_key])
-		"skill_window", "item_window":
-			draw_drawer(state[command_key], command_key == "skill_window")
-	var help: String = state["help_text"]
-	var target: Variant = state["arrow_enemy"] if state["arrow_enemy"] != null else state["arrow_actor"]
-	if target != null:
-		var label := "%s     HP %d%%" % [target["name"], target["hp_percent"]]
-		var tags := state_names(target["states"])
-		draw_banner(label, tags)
-	elif not help.is_empty() and command_key not in ["skill_window", "item_window"]:
-		draw_banner(help, "")
-	if state["result"] != null:
-		draw_result(state["result"])
-	elif state["learned"] != null:
-		draw_learned(state["learned"])
+	var target := target_key()
+	if not target.is_empty() and figures.has(target):
+		var figure: Dictionary = figures[target]
+		var bounds: Rect2 = figure.bounds
+		ui.hand(Vector2(bounds.position.x + 2 + sin(seconds * 4) * 3, bounds.get_center().y))
+		var picked: Dictionary = figure.data
+		draw_banner("%s    HP %d%%" % [picked.name, int(picked.hp_percent)], state_names(picked.states))
+	elif command_key in ["actor_command", "party_command"] and state.get(command_key) is Dictionary:
+		draw_commands(state[command_key])
+	elif command_key in ["skill_window", "item_window"] and state.get(command_key) is Dictionary:
+		draw_drawer(state[command_key], command_key == "skill_window")
+	elif not str(state.help_text).is_empty():
+		draw_banner(state.help_text, "")
+	for event in numbers:
+		draw_damage(event)
+	if state.result != null:
+		draw_result(state.result)
+	elif state.learned != null:
+		draw_learned(state.learned)
 
 
 func draw_battle_header() -> void:
 	var phase := int(state.get("phase", 0))
-	var turn := int(state["turn"]) + int(phase < 4)
-	var title := "回合 %02d" % turn
-	hud.draw_line(Vector2(38, 38), Vector2(38, 72), GOLD, 2.0, true)
-	write(hud, Vector2(51, 63), title, 23)
-	var timer: Variant = state.get("timer")
-	if timer != null:
-		var remaining := int(float(timer) / tick_rate)
-		write(hud, Vector2(171, 63), "%02d:%02d" % [floori(remaining / 60.0), remaining % 60], 21, GOLD)
+	var turn := int(state.turn) + int(phase < 4)
+	var caption := "回合 %02d　 %s×" % [turn, String.num(tick_rate / 40.0, 2)]
+	if state.get("timer") != null:
+		var remaining := int(float(state.timer) / tick_rate)
+		caption += "　%02d:%02d" % [floori(remaining / 60.0), remaining % 60]
 	if phase == 4:
-		write(hud, Vector2(38, 97), "行动中", 16, GOLD)
-	write(hud, Vector2(990, 60), "%s×" % String.num(tick_rate / 40.0, 2),
-		15, INK, 250, HORIZONTAL_ALIGNMENT_RIGHT)
+		caption += "　行动中"
+	ui.text(29, 37, caption, 17)
 
 
 func draw_enemy(data: Dictionary) -> void:
-	if not data["exist"] or data["hidden"]:
+	if not data.exist or data.hidden:
 		return
-	var figure: Dictionary = figures.get(key_for("enemy", int(data["index"])), {})
+	var figure: Dictionary = figures.get(key_for("enemy", int(data.index)), {})
 	if figure.is_empty():
 		return
-	var bounds: Rect2 = figure["bounds"]
-	var picked := state["arrow_enemy"] != null and int(state["arrow_enemy"]["index"]) == int(data["index"])
-	var name: String = data["name"]
-	var width := clampf(font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 83, 151, 270)
-	var x := clampf(bounds.get_center().x - width * 0.5, 20.0, SIZE.x - width - 20.0)
-	var y := clampf(bounds.end.y + 12.0, 114.0, 521.0)
-	panel(hud, Rect2(x, y, width, 53), picked)
-	write(hud, Vector2(x + 12, y + 24), name, 18, INK, width - 62)
-	write(hud, Vector2(x + width - 59, y + 24), "%d%%" % int(data["hp_percent"]), 16, GOLD, 47, HORIZONTAL_ALIGNMENT_RIGHT)
-	meter(hud, Rect2(x + 12, y + 35, width - 24, 5), figure["hp"], HP)
-	if picked:
-		var top := Vector2(bounds.get_center().x, clampf(bounds.position.y - 18.0, 113.0, y - 27.0))
-		draw_pointer(top)
-
-
-func draw_pointer(at: Vector2) -> void:
-	at.y += sin(seconds * 7.5) * 5.0
-	hud.draw_colored_polygon(PackedVector2Array([at + Vector2(-12, -10), at + Vector2(12, -10),
-		at + Vector2(0, 7)]), Color("#261913"))
-	hud.draw_colored_polygon(PackedVector2Array([at + Vector2(-9, -9), at + Vector2(9, -9),
-		at + Vector2(0, 4)]), GOLD)
+	var bounds: Rect2 = figure.bounds
+	var w := clampf(ui.width(data.name, 15, true) + 60, 116, 240)
+	var x := clampf(bounds.get_center().x - w * 0.5, 8.0, SIZE.x - w - 8.0)
+	var y := clampf(bounds.end.y + 20, 90, 697)
+	# A strip that fades at both ends keeps the label readable on bright grass.
+	var middle := x + w * 0.5
+	ui.gradient(Rect2(x - 26, y - 17, w * 0.5 + 26, 28), Color(0, 0, 0, 0), Color(0, 0, 0, 0.62))
+	ui.gradient(Rect2(middle, y - 17, w * 0.5 + 26, 28), Color(0, 0, 0, 0.62), Color(0, 0, 0, 0))
+	ui.text(x, y, data.name, 15, INK, w - 46, HORIZONTAL_ALIGNMENT_LEFT, true)
+	ui.text(x, y, "%d%%" % int(data.hp_percent), 14, INK, w, UI.RIGHT, true)
+	hud.draw_rect(Rect2(x, y + 4, w, 5), Color(0, 0, 0, 0.65))
+	meter(Rect2(x, y + 5, w, 3), figure.hp, HP)
 
 
 func draw_party() -> void:
-	var actors: Array = state["actors"]
-	var shade := Color(0.023, 0.039, 0.051, 0.93)
-	hud.draw_polygon(PackedVector2Array([Vector2(0, 519), Vector2(SIZE.x, 519), SIZE, Vector2(0, SIZE.y)]),
-		PackedColorArray([Color(shade, 0.0), Color(shade, 0.0), shade, shade]))
-	var width := minf(325, (SIZE.x - 76.0 - 14.0 * (actors.size() - 1)) / maxf(1, actors.size()))
-	for i in range(actors.size()):
-		var actor: Dictionary = actors[i]
-		var figure: Dictionary = figures.get(key_for("actor", i), {})
-		var picked := state["arrow_actor"] != null and int(state["arrow_actor"]["index"]) == i
-		var x := 38.0 + i * (width + 14.0)
-		var ready := bool(actor["active"]) or picked
-		panel(hud, Rect2(x, 590, width, 112), ready)
-		write(hud, Vector2(x + 13, 618), actor["name"], 19, INK, width - 77)
-		write(hud, Vector2(x + width - 57, 617), "Lv.%d" % int(actor["level"]), 14, GOLD, 42, HORIZONTAL_ALIGNMENT_RIGHT)
-		for j in range(2):
-			var stat := "hp" if j == 0 else "sp"
-			var color := HP if j == 0 else SP
-			var y := 642.0 + j * 23.0
-			write(hud, Vector2(x + 13, y), stat.to_upper(), 12, color)
-			meter(hud, Rect2(x + 41, y - 9, width - 143, 7), figure.get(stat, 0.0), color)
-			write(hud, Vector2(x + width - 96, y), "%d / %d" % [actor[stat], actor["max" + stat]], 13,
-				MUTED, 81, HORIZONTAL_ALIGNMENT_RIGHT)
-		var status := "升级" if actor["level_up"] else ("待下令" if ready else state_names(actor["states"]))
-		if actor["atb_ratio"] != null:
-			var gauge_color := GOLD if float(actor["atb_ratio"]) >= 1.0 else Color("#aa9668")
-			meter(hud, Rect2(x + 13, 686, width - 26, 4), figure.get("atb", 0.0), gauge_color)
-		elif not status.is_empty():
-			var label_width := minf(width - 26, font.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 18.0)
-			hud.draw_rect(Rect2(x + 13, 676, label_width, 18), Color(0.69, 0.57, 0.35, 0.19))
-			write(hud, Vector2(x + 20, 689), status, 12, GOLD, label_width - 12)
-		if picked and not figure.is_empty():
-			var bounds: Rect2 = figure["bounds"]
-			draw_pointer(Vector2(bounds.get_center().x, bounds.position.y - 18.0))
+	var actors: Array = state.actors
+	if actors.is_empty():
+		return
+	# One soft falloff behind the whole column, with no seams between actors.
+	var center := actors.size() * 44.0
+	var radius := center + 126.0
+	hud.draw_texture_rect(shadow_texture, Rect2(800, center - radius, 835, radius * 2), false)
+	for i in actors.size():
+		var a: Dictionary = actors[i]
+		var end := 1212 if a.active else 1248
+		var y := 32 + i * 88
+		ui.vitals(a, end, y, a.active)
+		ui.text(end - 162, y + 51, "LV", 12, MUTED)
+		ui.text(end - 144, y + 51, int(a.level), 18, INK, 33)
+		var status := "升级" if a.level_up else state_names(a.states)
+		ui.text(end - 308, y + 50, status, 14, INK, 137, UI.RIGHT)
+		if a.atb_ratio != null:
+			meter(Rect2(end - 145, y + 61, 145, 2), float(a.atb_ratio), INK)
+
+
+func command_bounds(height: float) -> Rect2:
+	var actor := Rect2(260, 300, 84, 235)
+	for a in state.actors:
+		if a.active:
+			# A resize can redraw between a roster change and update_figures().
+			var key := key_for("actor", int(a.index))
+			if not figures.has(key):
+				return Rect2()
+			actor = figures[key].bounds
+			break
+	var y := clampf(actor.end.y - 98, 128, 633 - height)
+	# Prefer the actor's right side. A dense formation may leave room only below.
+	var options := [Vector2(actor.end.x + 22, y), Vector2(actor.position.x - 236, y),
+		Vector2(actor.get_center().x - 106, actor.end.y + 12)]
+	var best := Rect2()
+	var cost := INF
+	for point in options:
+		var r := Rect2(point.clamp(Vector2(28, 90), Vector2(1040, 642 - height)), Vector2(214, height))
+		var overlap := 0.0
+		for f in figures.values():
+			if f.sprite.visible:
+				overlap += r.grow(8).intersection(f.bounds).get_area()
+		if overlap < cost:
+			best = r
+			cost = overlap
+	return best
 
 
 func draw_commands(data: Dictionary) -> void:
-	var names: Array = data["commands"]
-	var x := 38.0 - 42.0 * pow(1.0 - command_open, 3)
-	var y := 167.0
-	var title := "队伍指令"
-	if command_key == "actor_command":
-		title = "行动指令"
-	var rect := Rect2(x, y, 224, 54 + names.size() * 48)
-	panel(hud, rect)
-	write(hud, Vector2(x + 17, y + 31), title, 17, GOLD)
-	for i in range(names.size()):
-		var row := Rect2(x + 9, y + 44 + i * 48, 205, 45)
-		var selected := i == int(data["index"])
-		draw_row(row, selected)
-		var enabled: Variant = data["enabled"]
-		var color := MUTED if enabled != null and not enabled[i] else (GOLD if selected else INK)
-		write(hud, row.position + Vector2(27, 29), str(names[i]).strip_edges(), 23, color, 172)
-
-
-func draw_row(rect: Rect2, selected: bool) -> void:
-	if selected:
-		hud.draw_rect(rect, Color(0.70, 0.52, 0.25, 0.19))
-		var point := rect.position + Vector2(12, rect.size.y * 0.5)
-		hud.draw_colored_polygon(PackedVector2Array([point + Vector2(-3, 0), point + Vector2(2, -4),
-			point + Vector2(7, 0), point + Vector2(2, 4)]), GOLD)
-	else:
-		hud.draw_line(rect.position + Vector2(11, rect.size.y), rect.end - Vector2(9, 0), Color(0.58, 0.52, 0.4, 0.19), 1)
+	var names: Array = data.commands
+	var r := command_bounds(names.size() * 25)
+	if not r.has_area():
+		return
+	hud.draw_rect(r, Color(0, 0, 0, 0.58))
+	for gap in [0, 4]:
+		var border := r.grow(gap)
+		var tint := Color(UI.LINE, 0.92 if gap == 0 else 0.67)
+		for x in [border.position.x, border.end.x]:
+			hud.draw_line(Vector2(x, border.position.y - 6), Vector2(x, border.end.y + 6), tint, ui.pixel)
+		for y in [border.position.y, border.end.y]:
+			hud.draw_line(Vector2(border.position.x - 6, y), Vector2(border.end.x + 6, y), tint, ui.pixel)
+	var tip := Vector2.ZERO
+	var help := str(state.help_text)
+	for i in names.size():
+		var row := Rect2(r.position + Vector2(0, i * 25), Vector2(214, 25))
+		var label := str(names[i]).strip_edges()
+		if i != 0:
+			ui.rule(row.position.x, row.position.y, 214, Color(UI.LINE, 0.78))
+		if i == int(data.index):
+			var band := ui.cursor(row, command_key)
+			tip = Vector2(minf(row.position.x + 66, 975), band.end.y + 7)
+			if help.is_empty():
+				help = COMMAND_HELP.get(label, "")
+		var disabled: bool = data.enabled != null and not data.enabled[i]
+		ui.text(row.position.x + 15, row.position.y + 19, label, 19, UI.DISABLED if disabled else INK, 188)
+	if tip != Vector2.ZERO:
+		ui.tooltip(tip, help, 295)
 
 
 func draw_drawer(data: Dictionary, skill: bool) -> void:
-	var entries: Array = data["entries"]
-	var y := 145.0 + 26.0 * pow(1.0 - command_open, 3)
-	var caption := "特技" if skill else "物品"
-	var help := str(data["help_text"])
-	if not help.is_empty():
-		draw_banner(help, "")
-	panel(hud, Rect2(38, y, 274 if entries.size() < 2 else 536, 63 + minf(7, ceilf(entries.size() / 2.0)) * 44))
-	write(hud, Vector2(57, y + 32), caption, 20, GOLD)
+	var entries: Array = data.entries
+	var first := int(data.top_row) * 2
+	var shown := mini(entries.size() - first, 14)
+	var h := maxi(1, shown) * 28
+	var x := 54.0
+	ui.fade(Rect2(0, 68, 642, h + 90), Color(0, 0, 0, 0.94))
+	hud.draw_rect(Rect2(x, 98, 473, h + 33), Color(0, 0, 0, 0.42))
+	ui.text(x + 13, 93, "技能" if skill else "物品", 19, INK, 350, HORIZONTAL_ALIGNMENT_LEFT, true)
+	ui.heading(x, 99, 473, "名称", "消耗 SP" if skill else "持有数")
 	if entries.is_empty():
-		write(hud, Vector2(124, y + 32), "无可选条目", 17, MUTED)
+		ui.text(x + 40, 145, "无可选条目", 18, MUTED)
 		return
-	var first := int(data["top_row"]) * 2
-	for i in range(first, mini(first + 14, entries.size())):
+	var tip := Vector2.ZERO
+	for i in range(first, first + shown):
 		var entry: Dictionary = entries[i]
-		var row := Rect2(49 + (i % 2) * 257, y + 44 + floorf((i - first) / 2.0) * 44, 252, 42)
-		var selected := i == int(data["index"])
-		draw_row(row, selected)
-		var color := (GOLD if selected else INK) if entry["enabled"] else MUTED.darkened(0.24)
-		draw_icon(hud, entry["icon_name"], row.position + Vector2(26, 8), float(entry["enabled"]) * 0.58 + 0.42)
-		write(hud, row.position + Vector2(57, 28), entry["name"], 17, color, 136)
-		var amount := ("%d SP" if skill else "×%d") % int(entry["cost_or_count"])
-		write(hud, row.position + Vector2(195, 28), amount, 13, color, 50, HORIZONTAL_ALIGNMENT_RIGHT)
+		var y := 122 + (i - first) * 28
+		if i == int(data.index):
+			var band := ui.cursor(Rect2(x, y, 473, 28), command_key)
+			tip = Vector2(x + 66, band.end.y + 7)
+		var color := INK if entry.enabled else UI.DISABLED
+		draw_icon(hud, entry.icon_name, Vector2(x + 15, y + 4), color.a)
+		ui.text(x + 41, y + 21, entry.name, 20, color, 301)
+		ui.text(x + 344, y + 21, int(entry.cost_or_count), 20, color, 84, UI.RIGHT)
+	ui.scroll(Rect2(x + 468, 123, 2, h), first, shown, entries.size())
 	if entries.size() > 14:
-		write(hud, Vector2(454, y + 31), "%d / %d" % [int(data["index"]) + 1, entries.size()], 14, MUTED, 92, HORIZONTAL_ALIGNMENT_RIGHT)
+		ui.text(x + 307, 93, "%d / %d" % [int(data.index) + 1, entries.size()], 15, MUTED, 149, UI.RIGHT)
+	if tip != Vector2.ZERO:
+		ui.tooltip(tip, data.help_text, 440)
 
 
 func draw_icon(node: Node2D, name: String, at: Vector2, opacity: float = 1.0) -> void:
 	var img := texture("Icons", name)
 	if img != null:
-		node.draw_texture_rect_region(img, Rect2(at, Vector2(24, 24)), Rect2(0, 0, 24, 24),
+		node.draw_texture_rect_region(img, Rect2(at, Vector2(20, 20)), Rect2(Vector2.ZERO, img.get_size()),
 			Color(1, 1, 1, opacity))
 
 
 func draw_banner(title: String, detail: String) -> void:
-	var width := clampf(font.get_string_size(title + "     " + detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 64.0, 360, 858)
-	var x := (SIZE.x - width) * 0.5
-	panel(hud, Rect2(x, 78, width, 51))
-	if detail.is_empty():
-		write(hud, Vector2(x, 110), title, 21, GOLD, width, HORIZONTAL_ALIGNMENT_CENTER)
-	else:
-		var left := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 23.0
-		write(hud, Vector2(x + 20, 110), title, 20, GOLD)
-		write(hud, Vector2(x + left + 15, 110), detail, 17, INK, width - left - 31)
+	var caption := title + ("　" + detail if detail else "")
+	var w := clampf(ui.width(caption, 19) + 100, 310, 680)
+	var x := (SIZE.x - w) * 0.5
+	ui.notice(Rect2(x, 52, w, 47))
+	ui.text(x + 23, 82, caption, 19, INK, w - 46, UI.CENTER)
 
 
 static func state_names(entries: Array) -> String:
@@ -698,60 +695,58 @@ func draw_damage(event: Dictionary) -> void:
 	var critical := bool(event["critical"])
 	var miss := str(value).to_lower() == "miss"
 	var name := ("+%d" if heal else "%d") % absi(int(value)) if numeric else str(value)
-	var color := HP if heal else (GOLD if critical else (Color("#cbd3dd") if miss else INK))
+	var color := HP if heal else (MUTED if miss else INK)
 	color.a = 1.0 - smoothstep(0.53, 0.94, age)
-	var size := roundi((51.0 if critical else 40.0) + 13.0 * exp(-age * 11.0))
+	var size := roundi((62.0 if critical else 47.0) * (1.0 + 0.5 * cos(age * 26) * exp(-age * 11)))
 	var anchor := bounds.get_center() + Vector2((age * 59.0 if miss else 0.0),
 		-37.0 - 70.0 * age - absf(sin(age * 14.0)) * 16.0 * exp(-age * 3.0))
-	hud.draw_string_outline(font, anchor - Vector2(115, 0), name, HORIZONTAL_ALIGNMENT_CENTER,
-		230, size, 7, Color(0.06, 0.07, 0.08, color.a))
-	write(hud, anchor - Vector2(115, 0), name, size, color, 230, HORIZONTAL_ALIGNMENT_CENTER)
+	hud.draw_string_outline(ui.body, anchor - Vector2(144, 0), name, UI.CENTER,
+		288, size, 3, Color(0, 0, 0, 0.65 * color.a), TextServer.JUSTIFICATION_NONE,
+		TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, ui.sampling)
+	ui.text(anchor.x - 144, anchor.y, name, size, color, 288, UI.CENTER)
 	if critical:
-		write(hud, anchor - Vector2(115, size + 1), "CRITICAL", 15, color, 230, HORIZONTAL_ALIGNMENT_CENTER)
+		ui.text(anchor.x - 144, anchor.y - size - 1, "CRITICAL", 15, color, 288, UI.CENTER)
 
 
 func draw_result(result: Dictionary) -> void:
-	var drops: Array = result["treasures"]
-	var height := 195.0 + drops.size() * 34.0
-	var top := (SIZE.y - height) * 0.46 + 26 * pow(1 - result_open, 3)
-	var left := 386.0
-	var fade := float(result["opacity"]) / 255.0
-	hud.draw_rect(Rect2(0, 0, SIZE.x, SIZE.y), Color(0.015, 0.025, 0.032, 0.47 * result_open * fade))
-	panel(hud, Rect2(left, top, 508, height), true, fade)
-	var ink := Color(INK, fade)
-	var gold := Color(GOLD, fade)
-	write(hud, Vector2(left + 27, top + 57), "战斗胜利", 35, gold)
-	hud.draw_line(Vector2(left + 28, top + 73), Vector2(left + 480, top + 73), Color("#7c6741"), 1)
-	write(hud, Vector2(left + 29, top + 110), "EXP", 16, gold)
-	write(hud, Vector2(left + 101, top + 111), "%d" % int(result["exp"]), 25, ink)
-	write(hud, Vector2(left + 254, top + 110), result["gold_label"], 17, gold)
-	write(hud, Vector2(left + 340, top + 111), "%d" % int(result["gold"]), 25, ink)
+	var drops: Array = result.treasures
+	var height := 150.0 + drops.size() * 28.0
+	var top := (SIZE.y - height) * 0.5 + 26 * pow(1 - result_open, 3)
+	var opacity := float(result.opacity) / 255.0
+	hud.draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0, 0, 0, 0.35 * result_open * opacity))
+	ui.window(Rect2(386, top, 508, height))
+	var ink := Color(INK, opacity)
+	ui.text(411, top + 46, "战斗胜利", 24, ink, 420, HORIZONTAL_ALIGNMENT_LEFT, true)
+	ui.rule(400, top + 61, 473)
+	ui.text(412, top + 95, "EXP    %d" % int(result.exp), 20, ink)
+	ui.text(646, top + 95, "%s    %d" % [result.gold_label, int(result.gold)], 20, ink)
 	if not drops.is_empty():
-		write(hud, Vector2(left + 29, top + 149), "战利品", 15, gold)
-	for i in range(drops.size()):
-		var y := top + 166 + i * 34
-		draw_icon(hud, drops[i]["icon_name"], Vector2(left + 31, y - 3), fade)
-		write(hud, Vector2(left + 67, y + 16), drops[i]["name"], 19, ink, 382)
+		ui.heading(386, top + 108, 508, "战利品")
+	for i in drops.size():
+		draw_icon(hud, drops[i].icon_name, Vector2(412, top + 134 + i * 28), opacity)
+		ui.text(444, top + 151 + i * 28, drops[i].name, 19, ink, 420)
 
 
 func draw_learned(lines: Array) -> void:
-	panel(hud, Rect2(365, 196, 550, 104 + 38 * lines.size()), true)
-	write(hud, Vector2(392, 244), "习得特技", 25, GOLD)
-	for i in range(lines.size()):
-		write(hud, Vector2(392, 282 + i * 38), lines[i], 22)
+	var h := 84 + 28 * lines.size()
+	var y := (720 - h) * 0.5
+	ui.window(Rect2(365, y, 550, h))
+	ui.text(392, y + 44, "习得技能", 22, INK, 490, HORIZONTAL_ALIGNMENT_LEFT, true)
+	for i in lines.size():
+		ui.text(392, y + 78 + i * 28, lines[i], 20, INK, 490)
 
 
 func draw_gameover() -> void:
-	hud.draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0.02, 0.03, 0.04, 0.45))
+	hud.draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0, 0, 0, 0.45))
 	var choices: Variant = state.get("party_command")
-	panel(hud, Rect2(436, 414, 408, 99 if choices == null else 184), true)
-	write(hud, Vector2(458, 460), "战斗失败", 29, GOLD)
+	ui.window(Rect2(436, 414, 408, 77 if choices == null else 96 + choices.commands.size() * 28))
+	ui.text(458, 460, "战斗失败", 24, INK, 360, HORIZONTAL_ALIGNMENT_LEFT, true)
 	if choices == null:
 		return
-	for i in range(choices["commands"].size()):
-		var row := Rect2(448, 480 + i * 47, 384, 44)
-		draw_row(row, int(choices["index"]) == i)
-		write(hud, row.position + Vector2(28, 29), str(choices["commands"][i]).strip_edges(), 23)
+	for i in range(choices.commands.size()):
+		if int(choices.index) == i:
+			ui.cursor(Rect2(436, 480 + i * 28, 408, 28), "gameover")
+		ui.text(459, 501 + i * 28, str(choices.commands[i]).strip_edges(), 20, INK, 360)
 
 
 func draw_story() -> void:
@@ -767,27 +762,3 @@ func draw_story() -> void:
 	var brightness := float(state["screen"]["brightness"]) / 255.0
 	if brightness < 1.0:
 		story.draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0, 0, 0, 1.0 - brightness))
-	var message: Variant = state.get("message")
-	if message == null:
-		return
-	var body := TextParagraph.new()
-	body.width = 1014.0
-	body.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
-	body.add_string(message["text"], font, 23)
-	var rows: Array = message["choices"]
-	var height := maxf(102, body.get_size().y + 60.0) + rows.size() * 29.0
-	var box := Rect2(96, 703 - height, 1088, height)
-	var portrait := texture("Pictures", str(message.get("portrait", "")))
-	if portrait != null:
-		var factor := minf(1.6, 365.0 / portrait.get_height())
-		var extent := portrait.get_size() * factor
-		story.draw_texture_rect(portrait, Rect2(Vector2(box.position.x, box.position.y - extent.y), extent), false)
-	panel(story, box, true)
-	write(story, box.position + Vector2(24, 31), str(message["speaker"]), 19, GOLD)
-	body.draw(story.get_canvas_item(), box.position + Vector2(24, 40), INK)
-	for i in range(rows.size()):
-		var position := box.position + Vector2(28, body.get_size().y + 65.0 + i * 29.0)
-		write(story, position, ("◆  " if i == int(message["choice_index"]) else "     ") + str(rows[i]),
-			18, GOLD if i == int(message["choice_index"]) else INK)
-	if message["number"] != null:
-		write(story, box.end - Vector2(155, 21), str(message["number"]).pad_zeros(int(message["number_digits"])), 21, GOLD)

@@ -2,6 +2,7 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 28,
+  "atmosphere": "迷宫·灰石回廊",
   "name": "内 友引迷宫",
   "space": "interior",
   "fallback": [
@@ -20,10 +21,10 @@
     {"name": "迷宫石墙与拱门", "class": "wall", "projection": "facade", "coords": [[0, 8], [1, 8], [2, 8], [4, 8], [0, 9], [1, 9], [2, 9], [4, 9], [6, 18], [7, 18], [6, 20], [7, 20], [3, 21], [4, 21], [5, 21], [6, 21], [7, 21], [6, 22], [7, 22]]},
     {"name": "书柜", "class": "panel", "projection": "stack", "rects": [[3, 34, 2, 3]], "foot_px": 29, "wind": 0},
     {"name": "空白或缺少图像的图块", "class": "ground", "projection": "overlay", "coords": [[5, 1], [5, 4], [6, 16]]},
-    {"name": "单色边界背景", "class": "ground", "projection": "void", "coords": [[6, 5], [7, 5]]},
+    {"name": "单色边界背景", "class": "ground", "projection": "void", "coords": [[6, 5]]},
     {"name": "米诺斯迷宫顶层宴席长桌", "class": "ground", "projection": "tabletop", "rects": [[3, 48, 5, 4]], "height": 0.9, "side_tile": [4, 51], "front_px": 14, "color": "#815d3f"},
     {"name": "顶层双人床", "class": "panel", "projection": "furniture", "rects": [[0, 65, 2, 3]], "height": 0.48, "depth": 1.85, "front_px": 23, "color": "#524331", "headboard": true},
     {"name": "顶层备餐台和储藏室料理台", "class": "ground", "projection": "tabletop", "coords": [[1, 10], [1, 11], [1, 13], [1, 14]], "rects": [[2, 10, 1, 5], [0, 29, 1, 2]], "side_tile": [2, 14], "height": 0.83, "front_px": 12, "color": "#64503d"},
-    {"name": "崩裂地砖与暗孔边缘", "class": "ground", "projection": "overlay", "coords": [[4, 4], [3, 31], [0, 32], [2, 32], [3, 32], [0, 33]]}
+    {"name": "崩裂地砖与暗孔边缘", "class": "ground", "projection": "overlay", "coords": [[7, 5], [4, 4], [3, 31], [0, 32], [2, 32], [3, 32], [0, 33]]}
   ]
 }

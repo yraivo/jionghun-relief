@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_always;
 
 #include "res://pixel_relief.gdshaderinc"
+#include "res://scene_focus.gdshaderinc"
 
 uniform sampler2D tiles : source_color, filter_nearest, repeat_disable;
 uniform sampler2D scene_color : hint_screen_texture, filter_linear_mipmap, repeat_disable;
@@ -10,6 +11,9 @@ uniform vec4 reflection_tint : source_color = vec4(0.51, 0.68, 0.68, 1.0);
 uniform int phase_width = 0;
 uniform int phase = 0;
 uniform float ripple = 0.039;
+uniform float pixel_light = 0.0;
+uniform vec3 sky_projection = vec3(0.0);
+uniform float water_motion = 0.0;
 uniform float open_water : hint_range(0.0, 1.0) = 0.0;
 uniform int painted_pool = 0;
 uniform vec2 map_size = vec2(0.0);
@@ -70,8 +74,38 @@ float obstacle_at(vec2 uv, vec3 view_point, vec3 up, mat4 inverse_projection) {
 		* (1.0 - smoothstep(0.14, 0.61, distance_xz));
 }
 
+// Short reflected rays only. Reject the painted floor, foreground occluders
+// and samples beyond the viewport instead of stretching their colors.
+vec4 bank_reflection(vec3 origin, vec3 ray, vec3 up, mat4 projection, mat4 inverse_projection) {
+	for (int i = 1; i <= 10; i++) {
+		float t = float(i) * (0.12 + 0.036 * float(i));
+		vec3 probe = origin + t * ray;
+		vec4 clip = projection * vec4(probe, 1.0);
+		vec2 uv = clip.xy / clip.w * 0.5 + 0.5;
+		vec2 border = min(uv, vec2(1.0) - uv);
+		if (min(border.x, border.y) <= 0.0) {
+			break;
+		}
+		float depth = textureLod(scene_depth, uv, 0.0).r;
+		#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		depth = depth * 2.0 - 1.0;
+		#endif
+		vec4 hit = inverse_projection * vec4(uv * 2.0 - 1.0, depth, 1.0);
+		vec3 point = hit.xyz / hit.w;
+		float error = point.z - probe.z;
+		if (error >= 0.0) {
+			float height = dot(point - origin, up);
+			float weight = smoothstep(0.015, 0.20, height) * (1.0 - smoothstep(1.8, 5.0, t));
+			weight *= (1.0 - smoothstep(0.28, 0.66, error)) * smoothstep(0.0, 0.04, min(border.x, border.y));
+			return vec4(textureLod(scene_color, uv, 0.6).rgb, weight);
+		}
+	}
+	return vec4(0.0);
+}
+
 void fragment() {
 	vec2 texel = water_texel(UV);
+	LIGHT_VERTEX = VERTEX + pixel_light * texel_light_offset(VERTEX, texel);
 	ivec2 pixel_at = ivec2(floor(texel));
 	ivec2 low = tile_atlas_inner(pixel_at);
 	ivec2 high = low + ivec2(TILE_ATLAS_CELL - 1);
@@ -158,6 +192,32 @@ void fragment() {
 	}
 	ALBEDO = mix(pixel.rgb, surface, water);
 	EMISSION = water * reflection_tint.rgb * (0.13 * grazing * open + (cascade ? rim * 0.095 : 0.0));
+	if (water_motion > 0.0 && water > 0.15 && !cascade) {
+		float clock = floor(TIME * 12.0) / 12.0;
+		float gust = sin(p.x * 1.62 - p.y * 0.85 + clock * 0.43 + drift);
+		float swell = sin(p.y * 8.6 + p.x * 1.3 - clock * 1.4 + drift + gust);
+		float chop = sin(p.x * 6.9 + p.y * 3.5 + clock * 1.8 + 1.7 * swell + waves.y);
+		float comb = p.y * 24.0 + 1.4 * swell + 0.7 * chop - clock * 2.1;
+		float glint = smoothstep(0.78, 0.97, cos(comb)) * smoothstep(0.44, 0.90, chop * 0.52 + swell * 0.37 + gust * 0.29);
+		float wash = 0.10 + 0.039 * swell + 0.036 * chop;
+		float foam = 1.0 - smoothstep(0.014, 0.042, abs(bank - wash));
+		foam = max(foam, rim * 0.85) * smoothstep(-0.47, 0.55, chop + 0.28 * swell);
+		float motion = water_motion * water * detail * (1.0 - edge_fade);
+		float sparkle = glint * open * mix(0.21, 0.42, ocean) + foam * mix(0.13, 0.40, ocean);
+		ALBEDO += vec3(0.76, 0.93, 1.0) * motion * sparkle;
+		if (painted_pool == 0 && motion > 0.02) {
+			vec3 up = VIEW_MATRIX[1].xyz;
+			vec3 origin = VERTEX + (VIEW_MATRIX * vec4(p.x - world_position.x, 0.0, p.y - world_position.z, 0.0)).xyz;
+			vec3 facet = normalize(up + VIEW_MATRIX[0].xyz * (chop * 0.027) + VIEW_MATRIX[2].xyz * (swell * 0.046));
+			vec4 reflected = bank_reflection(origin, reflect(-VIEW, facet), up, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+			float mirror = reflected.a * motion * (0.30 + 0.35 * grazing) * (1.0 - 0.72 * foam);
+			ALBEDO *= 1.0 - mirror;
+			EMISSION += mirror * min(reflected.rgb, vec3(1.0)) * vec3(0.73, 0.91, 1.0);
+		}
+	}
+	vec3 falloff = scene_transmission(world_position, 1.0);
+	ALBEDO *= sky_transmission(world_position, sky_projection, TIME) * falloff;
+	EMISSION *= falloff;
 	water_coverage = water;
 	wave_crest = crest * (1.0 - edge_fade);
 	water_contact = contact;

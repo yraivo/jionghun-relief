@@ -2,6 +2,7 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 20,
+  "atmosphere": "海底·深潮透光",
   "name": "外 海底",
   "space": "exterior",
   "fallback": [

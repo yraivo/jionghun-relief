@@ -415,16 +415,18 @@ def export_map(data, folder, map_id):
 
 def read_map_requests(path, offset):
     if not path.is_file():
-        return [], offset
+        return {}, offset
     with path.open("rb") as stream:
         stream.seek(offset)
-        maps = []
+        maps = {}
         for line in stream:
             if not line.endswith(b"\n"):
                 break
             offset = stream.tell()
             if line.strip().isdigit():
-                maps.append(int(line))
+                # The end of each complete line identifies this visit, even
+                # when it joins an export that started as a nearby-map hint.
+                maps[int(line)] = offset
         return maps, offset
 
 
@@ -608,16 +610,20 @@ def run_session(game, godot, verify, timeout, exports, renders, pack, *, verify_
             deadline = time.monotonic() + timeout if verification else float("inf")
             offset = 0
             pending = {}
+            request_ends = {}
             while mkxp.poll() is None and renderer.poll() is None:
                 if verification and bridge_errors.is_file():
                     raise RuntimeError(f"RGSS bridge raised an error. See {bridge_errors}.")
                 if time.monotonic() >= deadline:
                     raise RuntimeError(f"Verification timed out. See {RUNTIME / 'godot.log'}.")
                 maps, offset = read_map_requests(map_requests, offset)
+                request_ends.update(maps)
                 for map_id in set(maps) - requested:
                     if map_id in data.map_infos:
                         pending[map_id] = worker.submit(export_map, data, exports, map_id)
                         requested.add(map_id)
+                    else:
+                        Path(f"{map_requests}.{request_ends[map_id]}.failed").touch()
                 for map_id, future in list(pending.items()):
                     if future.done():
                         try:
@@ -625,6 +631,7 @@ def run_session(game, godot, verify, timeout, exports, renders, pack, *, verify_
                         except Exception as error:
                             print(f"Map {map_id:03d} export failed: {error}", file=sys.stderr)
                             requested.discard(map_id)
+                            Path(f"{map_requests}.{request_ends[map_id]}.failed").touch()
                         del pending[map_id]
                 time.sleep(0.012)
             if not verification and renderer.returncode and mkxp.poll() is None:

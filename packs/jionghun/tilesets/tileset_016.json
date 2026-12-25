@@ -2,9 +2,12 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 16,
+  "atmosphere": "桃源·林隙碎金",
   "name": "桃源木屋外",
   "cutout_shadow_color": "#635c74",
   "space": "exterior",
+  "south_grass_ids": [384],
+  "edge_details": [[0, 2], [0, 3], [0, 4], [0, 7], [0, 11], [0, 12]],
   "fallback": [
     {"priority_min": 1, "passage_any": 15, "class": "panel"},
     {"priority_min": 1, "class": "billboard"},
@@ -17,7 +20,7 @@
     {"slot": 3, "name": "004-G_Ground02", "class": "ground"},
     {"slot": 4, "name": "003-G_Ground01", "class": "ground"},
     {"slot": 5, "name": "Plants-Grass-CutGreen", "class": "ground"},
-    {"slot": 6, "name": "007-G_Undulation01", "class": "mass", "projection": "terrain", "height": 0.6, "side": {"slot": 6, "shape": 28, "pixels": [0, 0, 32, 32]}, "color": "#8a785c"},
+    {"slot": 6, "name": "007-G_Undulation01", "class": "ground"},
     {"slot": 7, "name": "037-Tree02", "class": "mass", "projection": "terrain", "height": 0.94, "side": {"slot": 7, "shape": 0, "pixels": [0, 0, 32, 32]}, "color": "#739162"}
   ],
   "tiles": [

@@ -2,6 +2,7 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 39,
+  "atmosphere": "星幕·双色舞台",
   "name": "少年之空",
   "fallback": [
     {"priority_min": 1, "passage_any": 15, "class": "panel"},
@@ -13,6 +14,7 @@
 
   ],
   "tiles": [
+    {"name": "开关浮桥踏板上下半片", "class": "ground", "projection": "deck", "coords": [[4, 8], [4, 9]]},
     {"name": "太空通道步行平面", "class": "ground", "projection": "overlay", "coords": [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [3, 2], [0, 3], [1, 3], [2, 3]]},
     {"name": "太空图案连接线", "class": "ground", "projection": "overlay", "coords": [[0, 4], [1, 4], [2, 4], [0, 5], [1, 5], [2, 5], [0, 6], [1, 6], [2, 6]]},
     {"name": "空白或缺少图像的图块", "class": "ground", "projection": "overlay", "coords": [[4, 7]]}

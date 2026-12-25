@@ -16,6 +16,9 @@
   "maps": [2, 3, 4, 5, 6, 7, 8, 168, 9],
   "classic_only_maps": [182, 184],
   "start_map": 3,
+  "map_defaults": {
+    "ground_event_graphics": ["199-Support07", "199-Support071"]
+  },
   "composite_events": [
     {
       "map_id": 5, "root_event": 71, "x": 21, "y": 21,
@@ -26,6 +29,222 @@
       ]
     }
   ],
+  "portal_light": {
+    "enabled": true,
+    "energy": [0.23, 0.20, 0.19],
+    "hearth": "#ffac56",
+    "moon": "#739aff",
+    "hearth_tilesets": [7, 11, 12, 13],
+    "sources": {
+      "7": [{"events": [1], "page": 2, "to": 8, "inward": "south", "shape": "door"}],
+      "8": [{"events": [1], "page": 1, "to": 7, "inward": "north", "shape": "opening"}],
+      "12": [{"events": [71], "page": 1, "to": 194, "inward": "south", "shape": "opening"}],
+      "13": [{"events": [4, 3], "page": 1, "to": 14, "inward": "west", "shape": "road"}],
+      "14": [
+        {"events": [36, 28, 68], "page": 1, "to": 13, "inward": "east", "shape": "road"},
+        {"events": [14], "page": 1, "to": 15, "inward": "south", "shape": "door"},
+        {"events": [2], "page": 1, "to": 21, "inward": "south", "shape": "door"},
+        {"events": [4], "page": 1, "to": 29, "inward": "south", "shape": "door"},
+        {"events": [10], "page": 1, "to": 30, "inward": "south", "shape": "door"},
+        {"events": [8], "page": 1, "to": 32, "inward": "south", "shape": "door"},
+        {"events": [83], "page": 1, "to": 34, "inward": "north", "shape": "opening"},
+        {"events": [9], "page": 1, "to": 36, "inward": "south", "shape": "door"},
+        {"events": [11], "page": 1, "to": 38, "inward": "south", "shape": "door"},
+        {"events": [5], "page": 1, "to": 40, "inward": "south", "shape": "door"},
+        {"events": [6], "page": 1, "to": 42, "inward": "south", "shape": "door"},
+        {"events": [13], "page": 1, "to": 43, "inward": "south", "shape": "door"},
+        {"events": [1], "page": 1, "to": 46, "inward": "south", "shape": "door"},
+        {"events": [3], "page": 1, "to": 47, "inward": "south", "shape": "door"},
+        {"events": [35, 34, 33], "page": 1, "to": 146, "inward": "south", "shape": "road"},
+        {"events": [56, 55], "page": 1, "to": 172, "inward": "south", "shape": "door"},
+        {"events": [12], "page": 1, "to": 199, "inward": "south", "shape": "door"}
+      ],
+      "21": [{"events": [1], "page": 1, "to": 14, "inward": "north", "shape": "opening"}],
+      "23": [
+        {"events": [9], "page": 1, "to": 55, "inward": "south", "shape": "cave"},
+        {"events": [10], "page": 1, "to": 56, "inward": "south", "shape": "cave"}
+      ],
+      "24": [{"events": [22], "page": 1, "to": 57, "inward": "south", "shape": "cave"}],
+      "29": [{"events": [1], "page": 1, "to": 14, "inward": "north", "shape": "opening"}],
+      "30": [{"events": [4], "page": 1, "to": 14, "inward": "north", "shape": "opening"}],
+      "32": [{"events": [1], "page": 1, "to": 14, "inward": "north", "shape": "opening"}],
+      "34": [{"events": [1], "page": 1, "to": 14, "inward": "south", "shape": "steps"}],
+      "36": [{"events": [19], "page": 1, "to": 14, "inward": "north", "shape": "opening"}],
+      "38": [{"events": [1], "page": 1, "to": 14, "inward": "north", "shape": "opening"}],
+      "40": [{"events": [14], "page": 1, "to": 14, "inward": "north", "shape": "opening"}],
+      "42": [{"events": [1], "page": 1, "to": 14, "inward": "north", "shape": "opening"}],
+      "43": [{"events": [1], "page": 1, "to": 14, "inward": "north", "shape": "opening"}],
+      "46": [{"events": [7], "page": 1, "to": 14, "inward": "north", "shape": "opening"}],
+      "47": [{"events": [1], "page": 1, "to": 14, "inward": "north", "shape": "opening"}],
+      "49": [{"events": [2], "page": 1, "to": 148, "inward": "north", "shape": "opening"}],
+      "50": [{"events": [3], "page": 1, "to": 180, "inward": "north", "shape": "cave"}],
+      "55": [{"events": [1], "page": 1, "to": 23, "inward": "north", "shape": "cave"}],
+      "56": [{"events": [1], "page": 1, "to": 23, "inward": "north", "shape": "cave"}],
+      "57": [{"events": [2], "page": 1, "to": 24, "inward": "north", "shape": "cave"}],
+      "58": [
+        {"events": [6, 94], "page": 1, "to": 61, "inward": "south", "shape": "door", "move_route": true},
+        {"events": [81, 36], "page": 1, "to": 62, "inward": "south", "shape": "door", "move_route": true},
+        {"events": [80, 66], "page": 1, "to": 64, "inward": "south", "shape": "door", "move_route": true},
+        {"events": [21, 37], "page": 1, "to": 66, "inward": "south", "shape": "door", "move_route": true},
+        {"events": [4, 95], "page": 1, "to": 68, "inward": "south", "shape": "door", "move_route": true},
+        {"events": [5], "page": 1, "to": 69, "inward": "south", "shape": "door", "requires": {"26": 3}},
+        {"events": [29, 82], "page": 1, "to": 70, "inward": "south", "shape": "door", "move_route": true},
+        {"events": [43, 69], "page": 1, "to": 71, "inward": "south", "shape": "door", "move_route": true},
+        {"events": [35, 97], "page": 1, "to": 72, "inward": "south", "shape": "door", "move_route": true},
+        {"events": [34, 98], "page": 1, "to": 74, "inward": "south", "shape": "door", "move_route": true},
+        {"events": [50, 49, 46], "page": 1, "to": 79, "inward": "south", "shape": "road"},
+        {"events": [1, 2, 12], "page": 1, "to": 80, "inward": "east", "shape": "road"},
+        {"events": [103], "page": 1, "to": 163, "inward": "west", "shape": "opening"},
+        {"events": [100], "page": 1, "to": 170, "inward": "east", "shape": "opening"},
+        {"events": [99, 85], "page": 1, "to": 175, "inward": "south", "shape": "door", "move_route": true},
+        {"events": [89, 88], "page": 1, "to": 186, "inward": "south", "shape": "door", "move_route": true},
+        {"events": [96], "page": 2, "to": 69, "inward": "south", "shape": "opening", "requires": {"26": 3}, "move_route": true},
+        {"events": [44, 38, 41], "page": 2, "to": 78, "inward": "west", "shape": "road"},
+        {"events": [44, 38, 41], "page": 3, "to": 78, "inward": "west", "shape": "road"}
+      ],
+      "59": [
+        {"events": [2], "page": 1, "to": 58, "inward": "south", "shape": "opening"},
+        {"events": [1], "page": 2, "to": 190, "inward": "south", "shape": "door", "width": 1.85}
+      ],
+      "61": [{"events": [2, 1, 3], "page": 1, "to": 58, "inward": "north", "shape": "opening"}],
+      "62": [{"events": [3, 6], "page": 1, "to": 58, "inward": "north", "shape": "opening"}],
+      "64": [{"events": [2, 5], "page": 1, "to": 58, "inward": "north", "shape": "opening"}],
+      "66": [{"events": [17, 2], "page": 1, "to": 58, "inward": "north", "shape": "opening"}],
+      "68": [{"events": [1, 7], "page": 1, "to": 58, "inward": "north", "shape": "opening"}],
+      "69": [{"events": [8, 1], "page": 1, "to": 58, "inward": "north", "shape": "opening"}],
+      "70": [{"events": [1, 3], "page": 1, "to": 58, "inward": "north", "shape": "opening"}],
+      "71": [{"events": [1, 4], "page": 1, "to": 58, "inward": "north", "shape": "opening"}],
+      "72": [{"events": [3, 2], "page": 1, "to": 58, "inward": "north", "shape": "opening"}],
+      "74": [{"events": [5, 1], "page": 1, "to": 58, "inward": "north", "shape": "opening"}],
+      "76": [{"events": [17], "page": 1, "to": 77, "inward": "south", "shape": "door"}],
+      "77": [{"events": [1], "page": 1, "to": 76, "inward": "north", "shape": "opening"}],
+      "78": [{"events": [1, 3, 2], "page": 1, "to": 58, "inward": "east", "shape": "road"}],
+      "79": [
+        {"events": [4, 5, 6], "page": 1, "to": 58, "inward": "north", "shape": "steps"},
+        {"events": [2], "page": 1, "to": 86, "inward": "north", "shape": "steps"}
+      ],
+      "84": [
+        {"events": [3], "page": 1, "to": 220, "inward": "east", "shape": "opening"},
+        {"events": [2], "page": 1, "to": 220, "inward": "west", "shape": "opening"},
+        {"events": [1], "page": 1, "to": 220, "inward": "south", "shape": "opening"}
+      ],
+      "86": [{"events": [1], "page": 1, "to": 79, "inward": "south", "shape": "steps"}],
+      "101": [
+        {"events": [6], "page": 1, "to": 110, "inward": "south", "shape": "door"},
+        {"events": [19, 25, 33], "page": 1, "to": 112, "inward": "west", "shape": "road"},
+        {"events": [15, 14, 16], "page": 1, "to": 116, "inward": "east", "shape": "road"},
+        {"events": [4], "page": 1, "to": 119, "inward": "south", "shape": "door"},
+        {"events": [28], "page": 1, "to": 120, "inward": "south", "shape": "door"},
+        {"events": [3], "page": 1, "to": 125, "inward": "south", "shape": "door"},
+        {"events": [35], "page": 1, "to": 127, "inward": "south", "shape": "door"},
+        {"events": [44], "page": 1, "to": 130, "inward": "south", "shape": "door"},
+        {"events": [7], "page": 1, "to": 131, "inward": "south", "shape": "door"},
+        {"events": [45, 26, 46], "page": 1, "to": 134, "inward": "west", "shape": "road"},
+        {"events": [29], "page": 1, "to": 152, "inward": "south", "shape": "door"},
+        {"events": [48], "page": 1, "to": 155, "inward": "south", "shape": "door"},
+        {"events": [5], "page": 1, "to": 160, "inward": "south", "shape": "door"},
+        {"events": [41], "page": 1, "to": 228, "inward": "south", "shape": "door"},
+        {"events": [40], "page": 1, "to": 228, "inward": "south", "shape": "door"},
+        {"events": [39], "page": 1, "to": 229, "inward": "south", "shape": "door"},
+        {"events": [32], "page": 1, "to": 230, "inward": "south", "shape": "door"},
+        {"events": [38], "page": 1, "to": 231, "inward": "south", "shape": "door"},
+        {"events": [51], "page": 1, "to": 235, "inward": "east", "shape": "opening"},
+        {"events": [20], "page": 2, "to": 129, "inward": "east", "shape": "road"}
+      ],
+      "102": [
+        {"events": [7], "page": 1, "to": 180, "inward": "north", "shape": "opening"},
+        {"events": [3], "page": 1, "to": 180, "inward": "south", "shape": "door"}
+      ],
+      "104": [{"events": [15], "page": 1, "to": 180, "inward": "north", "shape": "cave"}],
+      "110": [{"events": [1], "page": 1, "to": 101, "inward": "north", "shape": "opening"}],
+      "112": [{"events": [1], "page": 1, "to": 101, "inward": "east", "shape": "road"}],
+      "114": [{"events": [1], "page": 1, "to": 115, "inward": "south", "shape": "door", "move_route": true, "width": 1.85}],
+      "115": [{"events": [2], "page": 1, "to": 114, "inward": "north", "shape": "opening"}],
+      "119": [{"events": [1], "page": 1, "to": 101, "inward": "north", "shape": "opening"}],
+      "120": [{"events": [1], "page": 1, "to": 101, "inward": "north", "shape": "opening"}],
+      "125": [{"events": [4], "page": 1, "to": 101, "inward": "north", "shape": "opening"}],
+      "127": [{"events": [1], "page": 1, "to": 101, "inward": "north", "shape": "opening"}],
+      "128": [
+        {"events": [1], "page": 1, "to": 134, "inward": "north", "shape": "opening"},
+        {"events": [5], "page": 1, "to": 134, "inward": "south", "shape": "door", "move_route": true, "width": 1.85}
+      ],
+      "130": [{"events": [2], "page": 1, "to": 101, "inward": "north", "shape": "opening"}],
+      "134": [
+        {"events": [3, 2, 4], "page": 1, "to": 101, "inward": "east", "shape": "road"},
+        {"events": [9], "page": 1, "to": 128, "inward": "north", "shape": "opening"},
+        {"events": [1], "page": 1, "to": 128, "inward": "south", "shape": "door", "move_route": true, "width": 1.85}
+      ],
+      "135": [
+        {"events": [3], "page": 1, "to": 180, "inward": "east", "shape": "road", "requires": {"4": 3}},
+        {"events": [3], "page": 2, "to": 180, "inward": "east", "shape": "road", "requires": {"4": 3}}
+      ],
+      "136": [
+        {"events": [1], "page": 1, "to": 109, "inward": "south", "shape": "door"},
+        {"events": [3], "page": 1, "to": 109, "inward": "south", "shape": "door"},
+        {"events": [4], "page": 1, "to": 109, "inward": "south", "shape": "door"},
+        {"events": [2], "page": 1, "to": 109, "inward": "south", "shape": "door"}
+      ],
+      "144": [{"events": [1], "page": 1, "to": 147, "inward": "south", "shape": "door", "move_route": true, "width": 1.85}],
+      "146": [{"events": [5, 6, 7], "page": 1, "to": 14, "inward": "north", "shape": "road"}],
+      "147": [{"events": [11], "page": 1, "to": 144, "inward": "north", "shape": "opening"}],
+      "152": [{"events": [1], "page": 1, "to": 101, "inward": "north", "shape": "opening"}],
+      "153": [{"events": [2], "page": 1, "to": 180, "inward": "north", "shape": "cave"}],
+      "155": [{"events": [2], "page": 1, "to": 101, "inward": "north", "shape": "opening"}],
+      "157": [{"events": [5], "page": 1, "to": 262, "inward": "south", "shape": "cave"}],
+      "160": [{"events": [2], "page": 1, "to": 101, "inward": "north", "shape": "opening"}],
+      "163": [{"events": [1], "page": 1, "to": 58, "inward": "east", "shape": "opening"}],
+      "170": [{"events": [1], "page": 1, "to": 58, "inward": "west", "shape": "opening"}],
+      "171": [
+        {"events": [31], "page": 1, "to": 178, "inward": "south", "shape": "cave"},
+        {"events": [32], "page": 1, "to": 192, "inward": "north", "shape": "steps"},
+        {"events": [33], "page": 1, "to": 193, "inward": "north", "shape": "steps"}
+      ],
+      "172": [{"events": [60, 61], "page": 1, "to": 14, "inward": "north", "shape": "opening", "requires": {"62": 2, "63": 2}}],
+      "173": [{"events": [3], "page": 1, "to": 246, "inward": "north", "shape": "opening"}],
+      "174": [{"events": [1], "page": 1, "to": 246, "inward": "south", "shape": "door", "move_route": true, "width": 1.85}],
+      "175": [{"events": [1, 2], "page": 1, "to": 58, "inward": "north", "shape": "opening"}],
+      "178": [{"events": [4], "page": 1, "to": 171, "inward": "north", "shape": "cave", "requires": {"26": 3}}],
+      "180": [
+        {"events": [5], "page": 1, "to": 50, "inward": "south", "shape": "cave"},
+        {"events": [1], "page": 1, "to": 102, "inward": "south", "shape": "door"},
+        {"events": [10], "page": 1, "to": 104, "inward": "south", "shape": "cave"},
+        {"events": [2, 28], "page": 1, "to": 135, "inward": "west", "shape": "road"},
+        {"events": [9], "page": 1, "to": 153, "inward": "south", "shape": "cave"},
+        {"events": [4], "page": 1, "to": 181, "inward": "south", "shape": "cave"},
+        {"events": [30], "page": 1, "to": 206, "inward": "south", "shape": "cave"}
+      ],
+      "181": [{"events": [1], "page": 1, "to": 180, "inward": "north", "shape": "cave"}],
+      "186": [{"events": [1, 2], "page": 1, "to": 58, "inward": "north", "shape": "opening"}],
+      "187": [{"events": [2], "page": 1, "to": 171, "inward": "south", "shape": "cave"}],
+      "190": [{"events": [3], "page": 1, "to": 59, "inward": "north", "shape": "opening"}],
+      "192": [{"events": [2], "page": 1, "to": 171, "inward": "south", "shape": "steps"}],
+      "193": [{"events": [1], "page": 1, "to": 171, "inward": "south", "shape": "steps"}],
+      "194": [{"events": [1], "page": 1, "to": 12, "inward": "north", "shape": "opening"}],
+      "199": [{"events": [3], "page": 1, "to": 14, "inward": "north", "shape": "opening"}],
+      "206": [{"events": [1], "page": 1, "to": 180, "inward": "north", "shape": "cave"}],
+      "220": [
+        {"events": [1], "page": 1, "to": 84, "inward": "north", "shape": "opening"},
+        {"events": [2], "page": 1, "to": 84, "inward": "east", "shape": "opening"},
+        {"events": [3], "page": 1, "to": 84, "inward": "west", "shape": "opening"}
+      ],
+      "228": [
+        {"events": [2], "page": 1, "to": 101, "inward": "north", "shape": "opening"},
+        {"events": [1], "page": 1, "to": 101, "inward": "north", "shape": "opening"}
+      ],
+      "229": [
+        {"events": [8], "page": 1, "to": 101, "inward": "north", "shape": "opening"},
+        {"events": [8], "page": 3, "to": 101, "inward": "north", "shape": "opening"}
+      ],
+      "230": [{"events": [1], "page": 1, "to": 101, "inward": "north", "shape": "opening"}],
+      "231": [{"events": [1], "page": 1, "to": 101, "inward": "north", "shape": "opening"}],
+      "235": [{"events": [1], "page": 1, "to": 101, "inward": "west", "shape": "opening"}],
+      "246": [
+        {"events": [3], "page": 1, "to": 173, "inward": "south", "shape": "door", "move_route": true, "width": 1.85},
+        {"events": [12, 11, 13], "page": 1, "to": 174, "inward": "north", "shape": "opening"},
+        {"events": [3], "page": 2, "to": 173, "inward": "south", "shape": "door", "move_route": true, "width": 1.85}
+      ]
+    }
+  },
   "room_camera": {
     "enabled": true, "pitch": 32, "fov": 27.5, "transition_seconds": 0.30,
     "maps": {
@@ -60,6 +279,29 @@
     "pitch": 32.5, "yaw": 3, "fov": 28, "distance": 26,
     "clear_radius": 4.2, "near_transition": 4.5, "far_transition": 7.5, "blur": 0.069
   },
+  "scene_focus": {
+    "exterior": [1.08, 1.04, 1.01],
+    "interior": [1.14, 1.08, 1.18],
+    "tilesets": {
+      "4": [0.60, 0.48, 0.33], "5": [0.83, 0.68, 0.56],
+      "8": [0.55, 0.56, 0.54], "10": [0.64, 0.64, 0.65],
+      "13": [0.90, 0.89, 0.95], "25": [0.60, 0.65, 0.65],
+      "27": [0.79, 0.62, 0.65], "29": [0.60, 0.60, 0.65],
+      "32": [0.78, 0.76, 0.76], "33": [0.90, 0.89, 0.95],
+      "34": [0.60, 0.60, 0.65], "37": [0.55, 0.56, 0.54],
+      "43": [0.68, 0.62, 0.56], "45": [0.72, 0.74, 0.75],
+      "46": [0.85, 0.82, 0.82], "48": [0.80, 0.75, 0.78],
+      "50": [0.78, 0.79, 0.84], "51": [0.78, 0.79, 0.84]
+    },
+    "maps": {"2": [0.72, 0.69, 0.60]}
+  },
+  "material_fx": {
+    "actor_light": 0.8,
+    "pixel_light": 1.0,
+    "sky_motion": 0.8,
+    "water_motion": 0.85,
+    "shallow_water": {"48": [[1, 8], [3, 11]]}
+  },
   "transition_seconds": 1.65,
   "environment": {
     "day": {
@@ -79,6 +321,310 @@
       "sun": "#a6c9ed", "sun_energy": 0.39, "sun_direction": [-0.53, -0.79, -0.60],
       "sky": "#132841", "fog": "#193b50", "fog_density": 0.014, "exposure": 1.01,
       "shadow": 0, "water": "#7daebd", "fireflies": 1
+    }
+  },
+  "atmospheres": {
+    "杜王町·柠檬烈日": {
+      "day": {
+        "ambient": "#9288ed", "ambient_energy": 0.51, "sun": "#fff1ab", "sun_energy": 2.7, "sun_direction": [-0.94, -1.05, -0.38],
+        "sun_shadow": 0.98, "sun_angle": 0, "shadow_blur": 0.46, "exposure": 0.97,
+        "sky": "#72b7e7", "fog": "#b9abdb", "fog_density": 0.002, "vignette": 0.23,
+        "dust_color": "#fff29e", "dust_opacity": 0.27
+      },
+      "dusk": {
+        "ambient": "#8974dc", "ambient_energy": 0.46, "sun": "#ff9444", "sun_energy": 2.22, "sun_direction": [-1, -0.49, -0.18],
+        "sun_shadow": 0.97, "sun_angle": 0, "shadow_blur": 0.58, "exposure": 0.95,
+        "sky": "#cc6f93", "fog": "#e9a378", "fog_density": 0.004, "vignette": 0.27,
+        "dust_color": "#ffc161", "dust_opacity": 0.57
+      },
+      "night": {
+        "ambient": "#726bd5", "ambient_energy": 0.29, "sun": "#74c7ff", "sun_energy": 0.39, "sun_direction": [0.78, -0.73, -0.62],
+        "sun_shadow": 0.92, "sun_angle": 0.38, "shadow_blur": 0.84, "exposure": 0.86,
+        "sky": "#181743", "fog": "#352b66", "fog_density": 0.005, "vignette": 0.31,
+        "dust_color": "#bbd2ff", "dust_opacity": 0.24, "player_fill": 1.0
+      }
+    },
+    "江户·朱砂灯火": {
+      "porch": {"graphics": ["JC-Door-Japanese01", "JC-Door-Japanese02"], "color": "#ffb468", "range": 3.05, "energy": [0, 1.45, 3.1]},
+      "day": {
+        "ambient": "#86b0df", "ambient_energy": 0.5, "sun": "#ffe5ba", "sun_energy": 2.38, "sun_direction": [0.92, -0.69, -0.4],
+        "sun_shadow": 0.94, "sun_angle": 0.22, "shadow_blur": 0.7, "exposure": 0.98,
+        "sky": "#efb489", "fog": "#e6aa87", "fog_density": 0.003, "saturation": 1.04, "glow_threshold": 1.4, "vignette": 0.23,
+        "dust_color": "#ffcf8a", "dust_opacity": 0.72
+      },
+      "dusk": {
+        "ambient": "#8294e1", "ambient_energy": 0.53, "sun": "#ffc253", "sun_energy": 3.04, "sun_direction": [1, -0.34, -0.29],
+        "sun_shadow": 0.95, "sun_angle": 0.12, "shadow_blur": 0.75, "exposure": 0.79,
+        "sky": "#cd7951", "fog": "#f6a45b", "fog_density": 0.0036, "vignette": 0.29, "water": "#70b4d9",
+        "dust_color": "#ff9c5b", "dust_opacity": 0.79
+      },
+      "night": {
+        "ambient": "#7083c4", "ambient_energy": 0.33, "sun": "#88aeff", "sun_energy": 0.36, "sun_direction": [-0.82, -0.64, -0.51],
+        "sun_shadow": 0.91, "sun_angle": 0.62, "shadow_blur": 0.93, "exposure": 0.87,
+        "sky": "#182349", "fog": "#343663", "fog_density": 0.005, "vignette": 0.31,
+        "dust_color": "#ffd18a", "dust_opacity": 0.28, "player_fill": 0.84
+      }
+    },
+    "友引·晴空街巷": {
+      "day": {
+        "ambient": "#84bce6", "ambient_energy": 0.43, "sun": "#fff8da", "sun_energy": 2.25, "sun_direction": [0.67, -1.05, -0.66],
+        "sun_shadow": 0.96, "sun_angle": 0, "shadow_blur": 0.68, "exposure": 0.96,
+        "sky": "#77c8ec", "fog": "#90ccde", "fog_density": 0.002, "saturation": 1.18, "glow_threshold": 1.4, "vignette": 0.22,
+        "dust_color": "#ffdd98", "dust_opacity": 0.48
+      },
+      "dusk": {
+        "ambient": "#9791d0", "ambient_energy": 0.42, "sun": "#ffae69", "sun_energy": 2.05, "sun_direction": [0.96, -0.54, -0.34],
+        "sun_shadow": 0.94, "sun_angle": 0.3, "shadow_blur": 0.76, "exposure": 0.96,
+        "sky": "#ae85aa", "fog": "#e0a7a1", "fog_density": 0.004, "vignette": 0.25,
+        "dust_color": "#ffae74", "dust_opacity": 0.65
+      },
+      "night": {
+        "ambient": "#6380c9", "ambient_energy": 0.31, "sun": "#87c2fc", "sun_energy": 0.36, "sun_direction": [-0.6, -0.94, -0.72],
+        "sun_shadow": 0.9, "sun_angle": 0.52, "shadow_blur": 0.88, "exposure": 0.86,
+        "sky": "#0c264a", "fog": "#1a4666", "fog_density": 0.006, "vignette": 0.29,
+        "dust_color": "#aacfff", "dust_opacity": 0.31, "player_fill": 0.95
+      }
+    },
+    "桃源·林隙碎金": {
+      "day": {
+        "ambient": "#75bccc", "ambient_energy": 0.36, "sun": "#fff1bb", "sun_energy": 2.66, "sun_direction": [-0.74, -0.88, -0.54],
+        "sun_shadow": 0.95, "sun_angle": 0.42, "shadow_blur": 0.74, "exposure": 0.98,
+        "sky": "#77bcb8", "fog": "#75b8ac", "fog_density": 0.003, "saturation": 1.06, "glow_threshold": 1.55, "vignette": 0.32,
+        "dust_color": "#ffda72", "dust_opacity": 0.9
+      },
+      "dusk": {
+        "ambient": "#838fcb", "ambient_energy": 0.4, "sun": "#ffab58", "sun_energy": 2.38, "sun_direction": [-0.92, -0.54, -0.32],
+        "sun_shadow": 0.9, "sun_angle": 0.56, "shadow_blur": 0.83, "exposure": 0.96,
+        "sky": "#cb8783", "fog": "#ca947f", "fog_density": 0.006, "vignette": 0.31,
+        "dust_color": "#ffbc5c", "dust_opacity": 0.95
+      },
+      "night": {
+        "ambient": "#748cdd", "ambient_energy": 0.36, "sun": "#94c6ff", "sun_energy": 0.42, "sun_direction": [0.72, -0.82, -0.6],
+        "sun_shadow": 0.87, "sun_angle": 0.53, "shadow_blur": 0.86, "exposure": 0.86,
+        "sky": "#103657", "fog": "#194964", "fog_density": 0.006, "vignette": 0.29,
+        "dust_color": "#9befc4", "dust_opacity": 0.48, "player_fill": 1.19
+      }
+    },
+    "海岸·盐白日光": {
+      "day": {
+        "ambient": "#76c9ff", "ambient_energy": 0.42, "sun": "#fff7e6", "sun_energy": 1.96, "sun_direction": [-0.78, -0.87, -0.57],
+        "sun_shadow": 0.97, "sun_angle": 0, "shadow_blur": 0.58, "exposure": 0.88,
+        "sky": "#54c8ef", "fog": "#9de1ee", "fog_density": 0.0025, "vignette": 0.19,
+        "dust_color": "#f6ffff", "dust_opacity": 0.38, "water": "#61c9d4"
+      },
+      "dusk": {
+        "ambient": "#74a3df", "ambient_energy": 0.52, "sun": "#ffdaa4", "sun_energy": 2.3, "sun_direction": [-1, -0.55, -0.41],
+        "sun_shadow": 0.92, "sun_angle": 0.32, "shadow_blur": 0.7, "exposure": 0.94,
+        "sky": "#7e9ac9", "fog": "#f2c58e", "fog_density": 0.003, "vignette": 0.24,
+        "dust_color": "#ffcf87", "dust_opacity": 0.55, "water": "#6ab8cc"
+      },
+      "night": {
+        "ambient": "#538ecf", "ambient_energy": 0.32, "sun": "#9adfff", "sun_energy": 0.32, "sun_direction": [0.91, -0.65, -0.31],
+        "sun_shadow": 0.94, "sun_angle": 0.25, "shadow_blur": 0.6, "exposure": 0.84,
+        "sky": "#133656", "fog": "#214a7e", "fog_density": 0.005, "vignette": 0.27,
+        "dust_color": "#afffff", "dust_opacity": 0.32, "water": "#568ebd"
+      }
+    },
+    "海底·深潮透光": {
+      "day": {
+        "ambient": "#68a1d3", "ambient_energy": 0.6, "sun": "#65ffee", "sun_energy": 1.54, "sun_direction": [0.71, -1.14, -0.43],
+        "sun_shadow": 0.87, "sun_angle": 1.3, "shadow_blur": 1, "exposure": 0.93,
+        "sky": "#086991", "fog": "#1c93b2", "fog_density": 0.006, "vignette": 0.39,
+        "dust_color": "#a7fff0", "dust_opacity": 1.0
+      },
+      "dusk": {
+        "ambient": "#8076ca", "ambient_energy": 0.54, "sun": "#71d4ef", "sun_energy": 1.3, "sun_direction": [0.8, -0.73, -0.36],
+        "sun_shadow": 0.86, "sun_angle": 1.2, "shadow_blur": 1, "exposure": 0.91,
+        "sky": "#0d4d80", "fog": "#296d98", "fog_density": 0.006, "vignette": 0.39,
+        "dust_color": "#79fafa", "dust_opacity": 1.0
+      },
+      "night": {
+        "ambient": "#617cc0", "ambient_energy": 0.42, "sun": "#57cde9", "sun_energy": 0.47, "sun_direction": [-0.64, -0.78, -0.44],
+        "sun_shadow": 0.77, "sun_angle": 1, "shadow_blur": 1, "exposure": 0.88,
+        "sky": "#0c2446", "fog": "#0a6288", "fog_density": 0.006, "vignette": 0.38,
+        "dust_color": "#79fbff", "dust_opacity": 1.0
+      }
+    },
+    "神界·云端逆光": {
+      "day": {
+        "ambient": "#dbe7ff", "ambient_energy": 0.80, "sun": "#ffeca8", "sun_energy": 2.24, "sun_direction": [0.93, -0.8, 0.36],
+        "sun_shadow": 0.85, "sun_angle": 0.46, "shadow_blur": 0.72, "exposure": 0.93,
+        "sky": "#83bcff", "fog": "#f6d7a4", "fog_density": 0.0014, "glow_threshold": 1.65, "vignette": 0.22,
+        "dust_color": "#fff5b5", "dust_opacity": 0.96
+      },
+      "dusk": {
+        "ambient": "#aca0e2", "ambient_energy": 0.63, "sun": "#ffb456", "sun_energy": 2.63, "sun_direction": [0.94, -0.55, 0.43],
+        "sun_shadow": 0.84, "sun_angle": 0.55, "shadow_blur": 0.76, "exposure": 0.93,
+        "sky": "#cd89c7", "fog": "#ffba6f", "fog_density": 0.005, "vignette": 0.26,
+        "dust_color": "#ffcf7e", "dust_opacity": 0.96, "panorama_tint": "#ff9f95"
+      },
+      "night": {
+        "ambient": "#7589dc", "ambient_energy": 0.46, "sun": "#a2e9ff", "sun_energy": 0.5, "sun_direction": [-0.72, -0.72, -0.47],
+        "sun_shadow": 0.92, "sun_angle": 0.52, "shadow_blur": 0.83, "exposure": 0.86,
+        "sky": "#1f366b", "fog": "#414882", "fog_density": 0.005, "vignette": 0.29,
+        "dust_color": "#c4f4ff", "dust_opacity": 0.71, "panorama_tint": "#676397"
+      }
+    },
+    "创界山·冰蓝天光": {
+      "day": {
+        "ambient": "#88abeb", "ambient_energy": 0.58, "sun": "#e5fcff", "sun_energy": 1.49, "sun_direction": [-0.76, -0.72, -0.61],
+        "sun_shadow": 0.93, "sun_angle": 0.12, "shadow_blur": 0.68, "exposure": 0.89,
+        "sky": "#a1d0f8", "fog": "#b2cfff", "fog_density": 0.004, "vignette": 0.25,
+        "dust_color": "#edfbff", "dust_opacity": 0.92
+      },
+      "dusk": {
+        "ambient": "#6596d7", "ambient_energy": 0.54, "sun": "#ffe7c6", "sun_energy": 1.88, "sun_direction": [-0.95, -0.46, -0.29],
+        "sun_shadow": 0.91, "sun_angle": 0.28, "shadow_blur": 0.7, "exposure": 0.9,
+        "sky": "#849bcf", "fog": "#f0c99f", "fog_density": 0.004, "vignette": 0.25,
+        "dust_color": "#ffdfb9", "dust_opacity": 0.8, "panorama_tint": "#ffdfbb"
+      },
+      "night": {
+        "ambient": "#7783ca", "ambient_energy": 0.38, "sun": "#8dc9ff", "sun_energy": 0.36, "sun_direction": [0.53, -0.71, -0.84],
+        "sun_shadow": 0.84, "sun_angle": 0.25, "shadow_blur": 0.65, "exposure": 0.82,
+        "sky": "#1a2e59", "fog": "#294581", "fog_density": 0.006, "vignette": 0.29,
+        "dust_color": "#78d9ff", "dust_opacity": 0.91, "panorama_tint": "#5068ac"
+      }
+    },
+    "冰洞·晶壁反照": {
+      "day": {
+        "ambient": "#7fb1eb", "ambient_energy": 0.47, "sun": "#d4f8ff", "sun_energy": 0.69, "sun_direction": [-0.7, -0.78, -0.57],
+        "sun_shadow": 0.91, "sun_angle": 0.5, "shadow_blur": 0.78, "exposure": 0.88
+      },
+      "dusk": {
+        "ambient": "#8b89da", "ambient_energy": 0.44, "sun": "#ffc9c2", "sun_energy": 0.58, "sun_direction": [-0.92, -0.49, -0.37],
+        "sun_shadow": 0.87, "sun_angle": 0.68, "shadow_blur": 0.86, "exposure": 0.9
+      },
+      "night": {
+        "ambient": "#6780c6", "ambient_energy": 0.4, "sun": "#83d8ff", "sun_energy": 0.29, "sun_direction": [0.76, -0.61, -0.54],
+        "sun_shadow": 0.85, "sun_angle": 0.6, "shadow_blur": 0.8, "exposure": 0.84
+      }
+    },
+    "土洞·岩壁火光": {
+      "day": {
+        "ambient": "#d6c8bc", "ambient_energy": 0.46, "sun": "#ffe0ba", "sun_energy": 0.88, "sun_direction": [0.86, -0.68, -0.5],
+        "sun_shadow": 0.92, "sun_angle": 0.15, "shadow_blur": 0.68, "exposure": 0.96
+      },
+      "dusk": {
+        "ambient": "#c0b2b4", "ambient_energy": 0.43, "sun": "#ffd19b", "sun_energy": 0.77, "sun_direction": [0.96, -0.44, -0.3],
+        "sun_shadow": 0.92, "sun_angle": 0.24, "shadow_blur": 0.68, "exposure": 0.94
+      },
+      "night": {
+        "ambient": "#a09eb7", "ambient_energy": 0.4, "sun": "#ffd1a2", "sun_energy": 0.51, "sun_direction": [-0.66, -0.67, -0.57],
+        "sun_shadow": 0.85, "sun_angle": 0.3, "shadow_blur": 0.72, "exposure": 0.94
+      }
+    },
+    "迷宫·灰石回廊": {
+      "day": {
+        "ambient": "#c1c6d4", "ambient_energy": 0.43, "sun": "#fffaf0", "sun_energy": 0.78, "sun_direction": [0.86, -0.68, -0.5],
+        "sun_shadow": 0.92, "sun_angle": 0.15, "shadow_blur": 0.68, "exposure": 0.96
+      },
+      "dusk": {
+        "ambient": "#afb7cf", "ambient_energy": 0.4, "sun": "#fff1d9", "sun_energy": 0.71, "sun_direction": [0.96, -0.44, -0.3],
+        "sun_shadow": 0.92, "sun_angle": 0.24, "shadow_blur": 0.68, "exposure": 0.94
+      },
+      "night": {
+        "ambient": "#a1abc6", "ambient_energy": 0.36, "sun": "#d7e3ff", "sun_energy": 0.49, "sun_direction": [-0.66, -0.67, -0.57],
+        "sun_shadow": 0.85, "sun_angle": 0.3, "shadow_blur": 0.72, "exposure": 0.94
+      }
+    },
+    "白岩·浅湾反照": {
+      "day": {
+        "ambient": "#a6b7d0", "ambient_energy": 0.38, "sun": "#e2fff8", "sun_energy": 0.74, "sun_direction": [0.86, -0.68, -0.5],
+        "sun_shadow": 0.92, "sun_angle": 0.15, "shadow_blur": 0.68, "exposure": 0.96
+      },
+      "dusk": {
+        "ambient": "#a7a6c3", "ambient_energy": 0.36, "sun": "#d7eacb", "sun_energy": 0.66, "sun_direction": [0.96, -0.44, -0.3],
+        "sun_shadow": 0.92, "sun_angle": 0.24, "shadow_blur": 0.68, "exposure": 0.94
+      },
+      "night": {
+        "ambient": "#8ca2c2", "ambient_energy": 0.33, "sun": "#b6e4e3", "sun_energy": 0.49, "sun_direction": [-0.66, -0.67, -0.57],
+        "sun_shadow": 0.85, "sun_angle": 0.3, "shadow_blur": 0.72, "exposure": 0.94
+      }
+    },
+    "石井·铜绿回光": {
+      "day": {
+        "ambient": "#84a4ca", "ambient_energy": 0.38, "sun": "#bffff0", "sun_energy": 0.74, "sun_direction": [0.86, -0.68, -0.5],
+        "sun_shadow": 0.92, "sun_angle": 0.15, "shadow_blur": 0.68, "exposure": 0.96
+      },
+      "dusk": {
+        "ambient": "#8e8ac2", "ambient_energy": 0.36, "sun": "#b7e4aa", "sun_energy": 0.66, "sun_direction": [0.96, -0.44, -0.3],
+        "sun_shadow": 0.92, "sun_angle": 0.24, "shadow_blur": 0.68, "exposure": 0.94
+      },
+      "night": {
+        "ambient": "#6b8dbd", "ambient_energy": 0.33, "sun": "#89dfd9", "sun_energy": 0.49, "sun_direction": [-0.66, -0.67, -0.57],
+        "sun_shadow": 0.85, "sun_angle": 0.3, "shadow_blur": 0.72, "exposure": 0.94
+      }
+    },
+    "怪界·猩红斜阳": {
+      "day": {
+        "ambient": "#939ed7", "ambient_energy": 0.44, "sun": "#fff6d8", "sun_energy": 1.95, "sun_direction": [-0.85, -0.59, -0.48],
+        "sun_shadow": 0.94, "sun_angle": 0, "shadow_blur": 0.51, "exposure": 1.0,
+        "sky": "#ad5258", "fog": "#cd927b", "fog_density": 0.0025, "vignette": 0.35,
+        "dust_color": "#ff753b", "dust_opacity": 0.92
+      },
+      "dusk": {
+        "ambient": "#839dd5", "ambient_energy": 0.41, "sun": "#ffd8a5", "sun_energy": 1.78, "sun_direction": [-0.99, -0.42, -0.3],
+        "sun_shadow": 0.93, "sun_angle": 0, "shadow_blur": 0.51, "exposure": 0.97,
+        "sky": "#883e4f", "fog": "#de9272", "fog_density": 0.003, "vignette": 0.38,
+        "dust_color": "#ff4a40", "dust_opacity": 1.0
+      },
+      "night": {
+        "ambient": "#a973d7", "ambient_energy": 0.51, "sun": "#78cdd9", "sun_energy": 0.74, "sun_direction": [0.9, -0.62, -0.53],
+        "sun_shadow": 0.88, "sun_angle": 0.22, "shadow_blur": 0.6, "exposure": 0.91,
+        "sky": "#260e39", "fog": "#722d62", "fog_density": 0.006, "vignette": 0.35,
+        "dust_color": "#e986e0", "dust_opacity": 0.82
+      }
+    },
+    "星幕·双色舞台": {
+      "day": {
+        "ambient": "#9575e1", "ambient_energy": 0.42, "sun": "#dcfffc", "sun_energy": 1.78, "sun_direction": [-0.92, -0.85, -0.26],
+        "sun_shadow": 0.99, "sun_angle": 0, "shadow_blur": 0.42, "exposure": 0.95,
+        "sky": "#424e8a", "fog": "#82528f", "fog_density": 0.0015, "vignette": 0.41,
+        "dust_color": "#e9c1ff", "dust_opacity": 0.63
+      },
+      "dusk": {
+        "ambient": "#565cd4", "ambient_energy": 0.51, "sun": "#ffabd3", "sun_energy": 1.7, "sun_direction": [-0.98, -0.56, -0.18],
+        "sun_shadow": 0.96, "sun_angle": 0, "shadow_blur": 0.52, "exposure": 0.95,
+        "sky": "#612d60", "fog": "#ac5f9e", "fog_density": 0.002, "vignette": 0.41,
+        "dust_color": "#ed8bd8", "dust_opacity": 0.81, "panorama_tint": "#f296ba"
+      },
+      "night": {
+        "ambient": "#5d73e3", "ambient_energy": 0.38, "sun": "#df9aff", "sun_energy": 0.66, "sun_direction": [0.73, -0.73, -0.59],
+        "sun_shadow": 0.93, "sun_angle": 0, "shadow_blur": 0.6, "exposure": 0.9,
+        "sky": "#161548", "fog": "#482d73", "fog_density": 0.002, "vignette": 0.44,
+        "dust_color": "#85ceff", "dust_opacity": 0.63, "panorama_tint": "#7678b2"
+      }
+    },
+    "木室·斜窗暖木": {
+      "day": {
+        "ambient": "#bfc6e7", "ambient_energy": 0.39, "sun": "#ffdfb9", "sun_energy": 0.48, "sun_direction": [-0.58, -0.95, -0.71],
+        "sun_shadow": 0.88, "sun_angle": 0.57, "shadow_blur": 0.76, "exposure": 0.96,
+        "window": {"direction": [-0.37, -0.42, 1], "color": "#ffedc3", "range": 6.5, "power": 1.65, "emission": 1.34}
+      },
+      "dusk": {
+        "ambient": "#b4a7d2", "ambient_energy": 0.36, "sun": "#ffb179", "sun_energy": 0.35, "sun_direction": [-0.9, -0.66, -0.57],
+        "sun_shadow": 0.87, "sun_angle": 0.51, "shadow_blur": 0.71, "exposure": 0.95,
+        "window": {"direction": [-0.78, -0.235, 1], "color": "#ffa355", "range": 8.7, "power": 2.38, "emission": 0.91}
+      },
+      "night": {
+        "ambient": "#949ddd", "ambient_energy": 0.33, "sun": "#9dcfff", "sun_energy": 0.24, "sun_direction": [0.57, -0.84, -0.76],
+        "sun_shadow": 0.83, "sun_angle": 0.54, "shadow_blur": 0.8, "exposure": 0.94,
+        "window": {"direction": [0.76, -0.21, 1], "color": "#c3e4ff", "range": 8.6, "power": 1.91, "emission": 0.53}
+      }
+    },
+    "学园·薄荷晨光": {
+      "day": {
+        "ambient": "#bed1e5", "ambient_energy": 0.4, "sun": "#eeffeb", "sun_energy": 0.45, "sun_direction": [0.67, -1, -0.67],
+        "sun_shadow": 0.91, "sun_angle": 0.32, "shadow_blur": 0.56, "exposure": 0.96
+      },
+      "dusk": {
+        "ambient": "#adb0de", "ambient_energy": 0.38, "sun": "#ffbf86", "sun_energy": 0.42, "sun_direction": [0.91, -0.56, -0.58],
+        "sun_shadow": 0.89, "sun_angle": 0.3, "shadow_blur": 0.61, "exposure": 0.95
+      },
+      "night": {
+        "ambient": "#81a6dc", "ambient_energy": 0.33, "sun": "#a4dfef", "sun_energy": 0.23, "sun_direction": [-0.57, -0.8, -0.87],
+        "sun_shadow": 0.84, "sun_angle": 0.5, "shadow_blur": 0.72, "exposure": 0.92
+      }
     }
   }
 }

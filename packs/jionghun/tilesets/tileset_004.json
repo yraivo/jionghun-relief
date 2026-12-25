@@ -2,8 +2,11 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 4,
+  "atmosphere": "桃源·林隙碎金",
   "name": "外 友引森林",
   "space": "exterior",
+  "south_grass_ids": [386, 96],
+  "edge_details": [[2, 2], [4, 1], [7, 0], [6, 0], [6, 15]],
   "fallback": [
     {
       "priority_min": 1,

@@ -4,6 +4,7 @@
   "map_id": 3,
   "tileset_id": 16,
   "space": "exterior",
+  "environment": {"day": {"saturation": 1.1}},
   "spawn": [7,20],
   "base_tile": [0,0],
   "edge_padding": 24,

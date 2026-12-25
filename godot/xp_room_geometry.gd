@@ -9,6 +9,99 @@ var mounts := {}
 var flights: Array[Vector2i] = []
 
 
+# XP can paint a gallery over a single continuous wall stamp. A platform
+# between two authored courses supplies the two floor levels and the actual
+# depth of the walkway. Claim the stamps before automatic facade grouping.
+static func build_galleries(w) -> void:
+	for platform: Dictionary in w.layout.get("platforms", []):
+		var deck := XP.rect(platform["rect"])
+		var height := float(platform["height"])
+		var bounds := Rect2i(Vector2i.ZERO, w.size)
+		if not bounds.encloses(deck) or w.layers.size() < 2 or height <= 0.0:
+			continue
+		var rear := {}
+		var front := {}
+		for wall: Dictionary in w.layout.get("indoor_wall_sections", []):
+			var area := XP.rect(wall["rect"])
+			if not bounds.encloses(area) or area.position.x < deck.position.x or area.end.x > deck.end.x:
+				continue
+			if area.end.y == deck.position.y and area.size.x == deck.size.x:
+				rear = wall
+			elif area.position.y == deck.end.y and is_equal_approx(wall["height"], height):
+				front = wall
+		if rear.is_empty() or front.is_empty():
+			continue
+		var mesh_id: int = w.layers[1][deck.position.y][deck.get_center().x]
+		var mesh: Rect2 = w.tile_region(mesh_id)
+		if not mesh.has_area() or w.base_id < XP.TILESET_START:
+			continue
+		var lower := XP.rect(front["rect"])
+		var side := XP.atlas_coord(w.layers[0][lower.position.y][lower.position.x])
+		var support := platform.merged({"side_tile": [side.x, side.y]})
+		gallery_wall(w, deck, XP.rect(rear["rect"]), height, rear["height"])
+		gallery_wall(w, deck, lower, 0.0, height)
+		for y in range(deck.position.y, deck.end.y):
+			for x in range(deck.position.x, deck.end.x):
+				var cell := Vector2i(x, y)
+				if w.stair_cells.has(cell):
+					continue
+				w.platform_cells[cell] = support
+				w.authored_tiles[Vector3i(x, y, 0)] = true
+				w.ground.quad(Vector3(x, height, y), Vector3.RIGHT, Vector3.BACK, mesh)
+				# The front strip includes the rail and its shadow below the lip.
+				var edge := Vector3i(x, y, 1)
+				var id: int = w.tile_at(edge)
+				if y == deck.end.y - 1 and id >= XP.TILESET_START:
+					w.authored_tiles[edge] = true
+					w.face(id, edge, Vector3(x, height + 0.55, deck.end.y + 0.04), Vector2(1, 0.78))
+		for stair: Dictionary in w.layout.get("stairs", []):
+			var run := XP.rect(stair["rect"])
+			if not bounds.encloses(run) or not deck.has_point(run.position) or run.end.x > deck.end.x \
+					or run.end.y <= deck.end.y or not is_equal_approx(float(stair["height"]), height):
+				continue
+			# A painted stair overlay must own the treads even when the
+			# tileset also uses these pieces as flat floor trim.
+			for y in range(run.position.y, run.end.y):
+				for x in range(run.position.x, run.end.x):
+					var step: Dictionary = w.stair_cells[Vector2i(x, y)]
+					for z in range(w.layers.size() - 1, 0, -1):
+						var key := Vector3i(x, y, z)
+						if w.tile_at(key) >= XP.TILESET_START:
+							step["key"] = key
+							step["full_width"] = true
+							break
+
+
+static func gallery_wall(w, deck: Rect2i, area: Rect2i, base: float, height: float) -> void:
+	var step := height / area.size.y
+	var depth := deck.end.y if base == 0.0 else deck.position.y
+	var floor_uv: Rect2 = w.tile_region(w.base_id)
+	for y in range(area.position.y, area.end.y):
+		for x in range(deck.position.x, deck.end.x):
+			var top := Vector3(x, base + (area.end.y - y) * step, depth + 0.01)
+			if base == 0.0:
+				if w.stair_cells.has(Vector2i(x, y)):
+					continue
+				# The wall now stands at the platform edge. Continue the
+				# lower floor through the rows used to paint its front.
+				w.ground.quad(Vector3(x, base, y), Vector3.RIGHT, Vector3.BACK, floor_uv)
+				if x < area.position.x or x >= area.end.x:
+					# At the returns XP overlays side aisles on the same
+					# wall. Keep the aisles flat and repeat only the end pier.
+					var pier := Vector3i(x, y, 0)
+					var source_x := clampi(x, area.position.x, area.end.x - 1)
+					w.authored_tiles[pier] = true
+					w.face(w.layers[0][y][source_x], pier, top, Vector2(1, step))
+					continue
+			for z in w.layers.size():
+				var key := Vector3i(x, y, z)
+				var id: int = w.tile_at(key)
+				if id < XP.TILESET_START:
+					continue
+				w.authored_tiles[key] = true
+				w.face(id, key, top + Vector3.BACK * (0.01 * z), Vector2(1, step))
+
+
 static func boundary_slots(used: Array, base: Array, explicit: Dictionary, overrides: Dictionary) -> Dictionary:
 	var candidates := {}
 	var excluded := {}
@@ -148,18 +241,53 @@ static func continues(world, key: Vector3i, rows: int) -> bool:
 	return true
 
 
+# A tileset can mark an entire three-by-three stamp as stairs, even when
+# the two outer columns are only narrow rails over wallpaper and flooring.
+# Retain the existing rise and landing of the open middle column.
+static func index_wall_stairs(world) -> void:
+	for start: Vector2i in world.stair_cells.keys():
+		if not world.stair_cells.has(start) or world.stair_cells.has(start + Vector2i.UP) \
+				or not world.sill_heights.has(start + Vector2i.UP):
+			continue
+		var head: Dictionary = world.stair_cells[start]
+		if head.has("key") or head["levels"].x <= 0.0 or head["levels"].z != 0.0:
+			continue
+		for z in range(1, world.layers.size()):
+			var key := Vector3i(start.x, start.y, z)
+			if world.rules_by_id.get(world.tile_at(key), {}).get("projection") != "stairs" \
+					or not is_stair_channel(world, key, 2, true):
+				continue
+			var flight := stair_materials(world, key, 3)
+			if flight.is_empty():
+				continue
+			for j in range(3):
+				var row := start + Vector2i(0, j)
+				var stair: Dictionary = world.stair_cells[row]
+				stair["key"] = flight[j][1]
+				stair["parts"] = flight[j]
+				for part: Vector3i in flight[j]:
+					world.authored_tiles[part] = true
+					var cell := Vector2i(part.x, part.y)
+					if cell != row and world.stair_cells.has(cell):
+						world.stair_cells.erase(cell)
+						world.elevation_cells.erase(cell)
+			head["wall_flight"] = true
+			break
+
+
 static func stair_piece(world, head: Vector3i, dx: int, dy: int) -> Vector3i:
 	# A rail can cross a lamp or poster and resume on another XP layer.
 	var expected: int = world.tile_at(head) + dx + 8 * dy
 	for z in range(1, world.layers.size()):
 		var k := Vector3i(head.x + dx, head.y + dy, z)
-		if world.tile_at(k) == expected and not world.rules_by_id.has(expected) \
+		if world.tile_at(k) == expected and (not world.rules_by_id.has(expected) \
+				or world.rules_by_id[expected].get("projection") == "stairs") \
 				and not world.authored_tiles.has(k) and not world.furniture_tiles.has(k) and not world.upper_floor_tiles.has(k):
 			return k
 	return Vector3i(-1,-1,-1)
 
 
-static func is_stair_channel(world, key: Vector3i, rows: int) -> bool:
+static func is_stair_channel(world, key: Vector3i, rows: int, registered := false) -> bool:
 	if rows != 2 or key.x < 1 or key.x + 1 >= world.size.x or key.y + 3 >= world.size.y:
 		return false
 	var passage: Array = world.map["cells"]["passage_mask"]
@@ -169,10 +297,14 @@ static func is_stair_channel(world, key: Vector3i, rows: int) -> bool:
 	for n in range(3):
 		if (int(passage[key.y+n][key.x]) & 1) or (int(passage[key.y+n+1][key.x]) & 8):
 			return false
+		if registered and world.stair_cells.get(Vector2i(key.x, key.y+n), {}).get("levels", Vector3.INF).z != 0.0:
+			return false
 	for dx in [-1,1]:
 		var side := key + Vector3i(dx,0,0)
 		for n in range(rows + 1):
-			if stair_piece(world, key, dx, n).z < 0 or world.stair_cells.has(Vector2i(side.x, side.y + n)):
+			var rail := stair_piece(world, key, dx, n)
+			if rail.z < 0 or (world.stair_cells.has(Vector2i(side.x, side.y + n)) \
+					and (not registered or world.rule_for(world.tile_at(rail)).get("projection") != "stairs")):
 				return false
 		for j in range(rows):
 			if (int(passage[key.y+j][side.x]) & 15) != 15:

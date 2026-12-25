@@ -67,6 +67,11 @@ func poll() -> Array[Dictionary]:
 		send_capabilities(capabilities)
 		send_view()
 		send_speed()
+		# A fresh RGSS peer has no held input. Restore movement once per
+		# direction, without repeating actions such as confirm or cancel.
+		for button in held:
+			if button in ["LEFT", "RIGHT", "UP", "DOWN"]:
+				send("key", {"button": button, "pressed": true})
 		if connected:
 			session_started.emit()
 	flush()
@@ -315,8 +320,7 @@ func flush() -> void:
 func disconnected() -> void:
 	socket.disconnect_from_host()
 	connected = false
-	active_keys.clear()
-	held.clear()
+	# Keep tracking local presses and releases until focus loss or clear_keys.
 	joy_peek.clear()
 	sprint_sources.clear()
 	incoming.clear()

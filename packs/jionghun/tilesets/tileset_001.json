@@ -2,8 +2,11 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 1,
+  "atmosphere": "桃源·林隙碎金",
   "name": "001-Grassland01",
   "space": "exterior",
+  "south_grass_ids": [384],
+  "edge_details": [[1, 0], [2, 0], [1, 1], [2, 1], [3, 0], [6, 1], [7, 2], [6, 0]],
   "base_tile": [
     0,
     0
@@ -16,8 +19,8 @@
   "autotiles": [
     {"slot": 1, "name": "001-G_Water01-圆", "class": "water", "frames": 4, "fps": 5, "ripple": 0.039},
     {"slot": 3, "name": "003-G_Ground01", "class": "ground"},
-    {"slot": 4, "name": "008-G_Undulation02", "class": "mass", "projection": "terrain", "height": 0.6, "side": {"slot": 4, "shape": 28, "pixels": [0, 0, 32, 32]}, "color": "#88765e"},
-    {"slot": 5, "name": "007-G_Undulation01", "class": "mass", "projection": "terrain", "height": 0.6, "side": {"slot": 5, "shape": 28, "pixels": [0, 0, 32, 32]}, "color": "#917c5f"},
+    {"slot": 4, "name": "008-G_Undulation02", "class": "ground"},
+    {"slot": 5, "name": "007-G_Undulation01", "class": "ground"},
     {"slot": 6, "name": "042-Ground02", "class": "ground"},
     {"slot": 7, "name": "006-G_Road02", "class": "ground"}
   ],

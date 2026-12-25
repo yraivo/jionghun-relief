@@ -1,0 +1,11 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/map",
+  "schema_version": 1,
+  "map_id": 195,
+  "tileset_id": 51,
+  "camera": {"target": [9.5, 0.7, 7.8], "yaw": 25, "clear_radius": 4.5},
+  "fixtures": [
+    {"cell": [9, 6, 1], "position": [9.5, 1.01, 7.36], "size": [0.76, 0.71]},
+    {"cell": [9, 7, 1], "position": [9.5, 0.30, 7.36], "size": [0.76, 0.71]}
+  ]
+}

@@ -2,8 +2,12 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 36,
+  "atmosphere": "桃源·林隙碎金",
   "name": "外 友引迷宫外",
   "space": "exterior",
+  "base_tile": [0, 59],
+  "south_grass_ids": [856],
+  "edge_details": [[1, 59], [2, 59], [1, 60], [2, 60], [2, 62], [3, 62], [1, 61]],
   "fallback": [
     {
       "priority_min": 1,
@@ -37,7 +41,7 @@
       "class": "baked_shadow",
       "neutral_tile": [
         0,
-        0
+        59
       ]
     },
     {
@@ -336,9 +340,9 @@
         ],
         [
           4,
-          99,
+          98,
           4,
-          4
+          5
         ]
       ],
       "foot_px": 26,
@@ -658,6 +662,12 @@
           37
         ]
       ]
+    },
+    {
+      "name": "石殿墙脚与渐暗岩基",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [[1, 81], [6, 67], [6, 68], [6, 69]]
     },
     {
       "name": "土崖草顶及草坡",

@@ -147,6 +147,24 @@ module RGSSSaveOverlay
       true
     end
 
+    def open_save(destination)
+      directory = File.dirname(destination)
+      unless block_given?
+        # Scene_Save and battle autosaves close the stream after several dumps.
+        file = Tempfile.create("save-", directory, binmode: true)
+        file.extend(SaveStream)
+        file.destination = destination
+        return file
+      end
+
+      Tempfile.create("save-", directory, binmode: true) do |stage|
+        result = yield stage
+        stage.close
+        File.rename(stage.path, destination)
+        result
+      end
+    end
+
     def write_picture(path)
       return unless save_relative(path)&.first == "SavePicture"
       extension = File.extname(path).downcase
@@ -200,6 +218,23 @@ module RGSSSaveOverlay
     end
   end
 
+  module SaveStream
+    attr_writer :destination
+
+    def close
+      return if closed?
+
+      begin
+        super
+        File.rename(path, @destination)
+      rescue StandardError
+        File.unlink(path) if File.exist?(path)
+        raise
+      end
+      nil
+    end
+  end
+
   module FileQueries
     %i[exist? file? directory? readable? readable_real? size size? zero?].each do |operation|
       define_method(operation) do |path|
@@ -238,8 +273,11 @@ module RGSSSaveOverlay
 
     %i[open new].each do |operation|
       define_method(operation) do |path, *args, **options, &block|
-        super(RGSSSaveOverlay.open_path(path, args.first || options[:mode], options.fetch(:flags, 0)),
-              *args, **options, &block)
+        destination = RGSSSaveOverlay.open_path(path, args.first || options[:mode], options.fetch(:flags, 0))
+        if operation == :open && args == ["wb"] && options.empty? && RGSSSaveOverlay.save_relative(path)&.first == "Save"
+          return RGSSSaveOverlay.open_save(destination, &block)
+        end
+        super(destination, *args, **options, &block)
       end
     end
 

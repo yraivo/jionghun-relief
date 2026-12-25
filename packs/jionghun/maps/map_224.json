@@ -1,0 +1,13 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/map",
+  "schema_version": 1,
+  "map_id": 224,
+  "tileset_id": 33,
+  "base_tile": [6, 0],
+  "platforms": [{"rect": [1, 4, 18, 2], "height": 2.4}],
+  "stairs": [{"rect": [15, 5, 2, 5], "height": 2.4, "tile": [1, 2]}],
+  "indoor_wall_sections": [
+    {"rect": [1, 1, 18, 3], "height": 2.4},
+    {"rect": [3, 6, 12, 3], "height": 2.4}
+  ]
+}

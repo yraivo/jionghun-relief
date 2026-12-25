@@ -1,0 +1,11 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/map",
+  "schema_version": 1,
+  "map_id": 55,
+  "tileset_id": 43,
+  "lights": [{
+    "name": "石阶旁火光", "cell": [11, 8, 0], "kind": "omni",
+    "position": [11.5, 1.85, 8.5], "color": "#ffad61", "range": 4.35,
+    "attenuation": 1.15, "energy": [1.2, 1.48, 1.8], "flicker": 0.055
+  }]
+}

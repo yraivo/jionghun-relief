@@ -45,6 +45,7 @@ var building_columns: Dictionary = {}
 var stamp_tiles: Dictionary = {}
 var upright_images: Dictionary = {}
 var bridge_decks: Dictionary = {}
+var bridge_water := {}
 var bridge_arches: Dictionary = {}
 var arch_parapets: Dictionary = {}
 var deck_heights: Dictionary = {}
@@ -56,8 +57,9 @@ var diorama_floor: Dictionary = {}
 var cave_rim_tiles: Dictionary = {}
 var cave_rim_surfaces: Dictionary = {}
 var cave_rim_neighbors: Dictionary = {}
+var cave_divider_lips: Dictionary = {}
 var cave_wall_vertices: Dictionary = {}
-var cave_wall_edges: Array[Vector3] = []
+var terrace_corners: Dictionary = {}
 var peek_batch := Meshes.Batch.new(true)
 var peek_material: ShaderMaterial
 var foot_cache: Dictionary = {}
@@ -98,6 +100,8 @@ var ground := Meshes.Batch.new()
 var solid := Meshes.Batch.new(true)
 var volumes := Meshes.Batch.new(true)
 var border_canopies := Meshes.Batch.new(true)
+var panorama_ground := Meshes.Batch.new()
+var foothills := false
 var border_canopy_mesh: MeshInstance3D
 var foliage_stamps: Dictionary = {}
 var water_groups: Dictionary = {}
@@ -177,7 +181,7 @@ func prepare_geometry(game_dir: String, data: Dictionary, tileset: Dictionary, c
 		build_events(config.get("pack", config))
 	infer_lights()
 	atlas.prepare(assets)
-	for batch: Meshes.Batch in [ground, peek_batch, solid, border_canopies, shadows, shadow_overlay]:
+	for batch: Meshes.Batch in [ground, panorama_ground, peek_batch, solid, border_canopies, shadows, shadow_overlay]:
 		batch.normalize_uvs(atlas.size)
 	for stamp: Dictionary in foliage_stamps.values():
 		stamp["batch"].normalize_uvs(atlas.size)
@@ -263,8 +267,15 @@ func rule_for(id: int) -> Dictionary:
 	if id < XP.TILESET_START:
 		@warning_ignore("integer_division")
 		var slot := id / 48
-		inferred_rules[id] = spatial.resolved_autotile(id, info, rules_by_slot.get(slot, {}), map_rules_by_slot.get(slot, {}))
-		return inferred_rules[id]
+		var rule := spatial.resolved_autotile(id, info, rules_by_slot.get(slot, {}), map_rules_by_slot.get(slot, {}))
+		# Opaque sheets already paint both terrains, including their transition.
+		# Test the sheet, since even a transparent overlay can have solid center tiles.
+		if rule.has("soft_edge"):
+			var sheet := assets.load_image(info.get("image_path"))
+			if sheet != null and sheet.detect_alpha() == Image.ALPHA_NONE:
+				rule.erase("soft_edge")
+		inferred_rules[id] = rule
+		return rule
 	var priority := int(info.get("priority", 0))
 	var passage := int(info.get("passage", 0))
 	for fallback in rules.get("fallback", []):
@@ -500,6 +511,78 @@ func index_auto_stacks(live: bool) -> void:
 		var own: Dictionary = auto_stacks.get(key, {})
 		if backing.get("masonry", false) and not backing["facade"] and not own.get("masonry", false):
 			auto_stacks[key] = backing
+	# Each connected object shares a record. A single exposed pixel keeps
+	# every member, including the parts under higher-priority foliage.
+	for key: Vector3i in auto_stacks:
+		var group: Dictionary = auto_stacks[key]
+		if not group.get("visible", false):
+			group["visible"] = group["facade"] or group["masonry"] or not covered_in_xp(key)
+	# Repeating wall and fence courses are assembled as separate columns.
+	# Follow continuous ink across their seams without moving their anchors.
+	for key: Vector3i in auto_stacks:
+		if not auto_stacks[key]["visible"] and continues_visible_course(key):
+			auto_stacks[key]["visible"] = true
+
+
+func continues_visible_course(key: Vector3i) -> bool:
+	for direction in [-1, 1]:
+		var step := Vector3i(direction, 0, 0)
+		var edge := XP.TILE - 1 if direction > 0 else 0
+		var current := key
+		while auto_stacks.has(current + step):
+			var left := assets.tile(tile_at(current))
+			var right := assets.tile(tile_at(current + step))
+			var joined := false
+			for y in range(XP.TILE):
+				if left.get_pixel(edge, y).a == 1.0 and right.get_pixel(XP.TILE - 1 - edge, y).a == 1.0:
+					joined = true
+					break
+			if not joined:
+				break
+			current += step
+			if auto_stacks[current]["visible"]:
+				return true
+	return false
+
+
+func covered_in_xp(key: Vector3i) -> bool:
+	var source: Array = map["cells"]["tile_ids"]
+	var id := int(source[key.z][key.y][key.x])
+	if id < 48 or id != tile_at(key):
+		return false
+	var priority := int(assets.tile_info[id]["priority"])
+	var covers: Array[Image] = []
+	for layer in range(source.size()):
+		var other := int(source[layer][key.y][key.x])
+		if layer == key.z or other < 48:
+			continue
+		var info: Dictionary = assets.tile_info[other]
+		var order := int(info["priority"])
+		if order < priority or (order == priority and layer < key.z):
+			continue
+		# A changing frame cannot establish permanent coverage.
+		if int(info.get("animation_frames", 1)) > 1:
+			continue
+		var cover := assets.tile(other)
+		if cover != null:
+			covers.append(cover)
+	if covers.is_empty():
+		return false
+	var image := assets.tile(id)
+	if image == null:
+		return false
+	for y in range(XP.TILE):
+		for x in range(XP.TILE):
+			if image.get_pixel(x, y).a == 0.0:
+				continue
+			var hidden := false
+			for cover in covers:
+				if cover.get_pixel(x, y).a == 1.0:
+					hidden = true
+					break
+			if not hidden:
+				return false
+	return true
 
 
 func index_stamp_tile(key: Vector3i, id: int, rule: Dictionary) -> void:
@@ -514,6 +597,15 @@ func index_stamp_tile(key: Vector3i, id: int, rule: Dictionary) -> void:
 func index_buildings() -> void:
 	var cells := {}
 	var indoor_room: bool = layout["space"] == "interior" and not is_cave_style()
+	if indoor_room:
+		RoomGeometry.build_galleries(self)
+		RoomGeometry.index_wall_stairs(self)
+		# The stair already incorporates its painted backing. Don't emit
+		# another upright wall through each tread on the way up.
+		for cell: Vector2i in stair_cells:
+			var key := Vector3i(cell.x, cell.y, 0)
+			if rule_for(tile_at(key)).get("projection") == "building_wall":
+				authored_tiles[key] = true
 	for layer in range(layers.size()):
 		for y in range(size.y):
 			for x in range(size.x):
@@ -524,7 +616,7 @@ func index_buildings() -> void:
 					continue
 				var rule := rule_for(id)
 				var mode: String = rule.get("projection", "")
-				if layer == 0 and mode == "" and auto_indoor_walls.has(cell):
+				if layer == 0 and auto_indoor_walls.has(cell):
 					var sill_rule: Dictionary = auto_indoor_walls[cell]
 					rule = {"class": "wall", "projection": "building_wall", "roof_color": sill_rule.get("color", "#886d5a")}
 					mode = "building_wall"
@@ -542,31 +634,53 @@ func index_buildings() -> void:
 					continue
 				cells[cell] = {"key": key, "id": id, "rule": rule, "backing": backing.get("id", 0)}
 	building_columns = Spatial.building_columns(cells, size)
+	complete_roof_eaves()
 	for x: int in building_columns:
 		for span: Dictionary in building_columns[x]:
+			var wall: Array = span["wall"]
 			var front := float(span["front_row"]) + 0.85
+			if not wall.is_empty() and wall.front()["rule"].has("front_px"):
+				front = float(span["front_row"]) + float(wall.front()["rule"]["front_px"]) / XP.TILE
 			var back := minf(front - 0.7, float(span["back_row"]) + 0.15)
 			var base := ground_height(Vector2(x + 0.5, front))
-			var wall: Array = span["wall"]
 			var roof: Array = span["roof"]
+			# Measure a scaled roof in painted roof courses alone. The rear
+			# tile distinguishes a connecting wing from the roof over the yard.
+			if not roof.is_empty() and roof.back()["rule"].has("scale"):
+				back = maxf(back, front - roof.size() * float(roof.back()["rule"]["scale"]))
 			var step := BUILDING_STEP
 			if indoor_room and roof.is_empty():
 				var cutaway := bool(indoor_floor_north.get(Vector2i(x, int(span["back_row"])), false))
-				var target_h := INDOOR_WALL_CUTAWAY if cutaway else INDOOR_WALL_FULL
-				step = target_h / maxi(1, wall.size())
-				span["cutaway"] = cutaway
 				var north_row := int(span["back_row"]) - 1
+				var target_h := INDOOR_WALL_CUTAWAY if cutaway else INDOOR_WALL_FULL
 				if north_row >= 0 and not stair_cells.has(Vector2i(x, north_row)):
 					var north_id := int(layers[0][north_row][x])
 					if north_id >= 48 and north_id < XP.TILESET_START and rule_for(north_id).get("projection") == "sill":
-						back = float(north_row) + 0.22
-						span["sill_cap_color"] = rule_for(north_id).get("color", "#886d5a")
+						# XP spends several rows painting one vertical face. The
+						# sill marks its trim, not the rear of a solid roof.
+						span["room_edge"] = true
+						span["sill_id"] = north_id
+						# A staircase can raise blocked cells beside its head.
+						# Seat the wall on the room floor in front of the riser.
+						var foot := Vector2i(x, int(span["front_row"]) + 1)
+						if foot.y < size.y and not stair_cells.has(foot) and not platform_cells.has(foot) \
+								and auto_indoor_walls.has(foot + Vector2i.UP) and base > 0.0:
+							var floor_y := ground_height(Vector2(foot) + Vector2(0.5, 0.01))
+							if floor_y < base:
+								base = floor_y
+								front = foot.y + 0.002
+						back = front - 0.38
+						target_h = 1.50 if cutaway else INDOOR_WALL_FULL
+						cutaway = false
+				step = target_h / maxi(1, wall.size())
+				span["cutaway"] = cutaway
 			elif not wall.is_empty() and wall.back()["rule"].has("height"):
 				step = minf(step, float(wall.back()["rule"]["height"]) / wall.size())
+			var covered: int = span.get("covered_rows", 0)
 			var edge := Vector3.ONE * (base + maxi(1, wall.size()) * step)
 			if not wall.is_empty():
 				var trim: Array = wall.back()["rule"].get("wall_edge", [1.0, 1.0, 1.0])
-				edge = Vector3(base, base, base) + step * (Vector3.ONE * (wall.size() - 1) + XP.vec3(trim))
+				edge = Vector3(base, base, base) + step * (Vector3.ONE * (wall.size() + covered - 1) + XP.vec3(trim))
 			var axis: String = roof.front()["rule"].get("roof_axis", "cross") if not roof.is_empty() else "flat"
 			if roof.is_empty() and wall.back()["rule"]["projection"] == "gable":
 				axis = "longitudinal"
@@ -583,6 +697,30 @@ func index_buildings() -> void:
 				if part["rule"]["projection"] != "roof_slope":
 					facade_fronts[cell] = front
 	join_roof_edges()
+
+
+func complete_roof_eaves() -> void:
+	# A perpendicular wing can overwrite the lower wall on every XP
+	# layer. Only bridge interruptions bounded by the same straight eave.
+	var eaves := {}
+	for x: int in building_columns:
+		for span: Dictionary in building_columns[x]:
+			if span["roof"].is_empty() or span["wall"].is_empty():
+				continue
+			var eave: Dictionary = span["roof"].front()
+			if eave["rule"].get("complete_edges", false):
+				eaves[Vector2i(x, eave["key"].y)] = span
+	for cell: Vector2i in eaves:
+		var row: int = eaves[cell]["front_row"]
+		var end := cell + Vector2i.RIGHT
+		while eaves.has(end) and eaves[end]["front_row"] < row:
+			end.x += 1
+		if not eaves.has(end) or eaves[end]["front_row"] != row:
+			continue
+		for x in range(cell.x + 1, end.x):
+			var span: Dictionary = eaves[Vector2i(x, cell.y)]
+			span["covered_rows"] = row - int(span["front_row"])
+			span["front_row"] = row
 
 
 func join_roof_edges() -> void:
@@ -680,7 +818,7 @@ func surface_anchor(point: Vector2, layer: int) -> Vector3:
 	var span := terrace_span(cell, layer)
 	if span.is_empty():
 		return Vector3(point.x, ground_height(point), point.y)
-	var course: int = int(span["front_row"]) - span["wall"].size() - cell.y
+	var course: int = span["roof"].front()["key"].y - cell.y
 	var depth := lerpf(span["stations"][course + 1], span["stations"][course], point.y - cell.y)
 	var edge := roof_height(span, depth)
 	var across := (point.x - cell.x) * 2.0
@@ -701,7 +839,7 @@ func place_building_tile(id: int, key: Vector3i, rule: Dictionary) -> void:
 		if rule.get("roof_mount", false) and layer > 0:
 			place_roof_mount(id, key, span)
 		else:
-			var index: int = int(span["front_row"]) - span["wall"].size() - key.y
+			var index: int = span["roof"].front()["key"].y - key.y
 			roof_course(key, span, index, region, layer * FACADE_LAYER_GAP)
 		return
 	if not region.has_area():
@@ -816,13 +954,15 @@ func place_roof_mount(id: int, key: Vector3i, span: Dictionary) -> void:
 		if not found:
 			break
 		foot_row = row
-	var course: int = int(span["front_row"]) - span["wall"].size() - foot_row
+	var course: int = span["roof"].front()["key"].y - foot_row
 	var depth := lerpf(span["stations"][course], span["stations"][course + 1], 0.28)
 	var height := roof_height(span, depth).y
 	face(id, key, Vector3(key.x, height + (foot_row - key.y + 1) * BUILDING_STEP, depth), Vector2(1, BUILDING_STEP))
 
 
 func build_building_shells() -> void:
+	if layout["space"] == "interior" and not is_cave_style():
+		build_stair_backing()
 	for x: int in building_columns:
 		for span: Dictionary in building_columns[x]:
 			var edge: Vector3 = span["edge"]
@@ -830,6 +970,9 @@ func build_building_shells() -> void:
 			var sample := building_wall_sample(span)
 			var back: float = span["back"]
 			var base: float = span["base"]
+			if span.has("covered_rows"):
+				building_wall_strip(Vector3(x, 0, span["front"]), Vector3.RIGHT,
+					Vector2.ONE * (base + span["covered_rows"] * span["step"]), Vector2.ONE * base, span, sample, Color.WHITE)
 			for half in range(2):
 				var east := float(x) + (half + 1) * 0.5
 				building_wall_strip(Vector3(east, 0, back), Vector3.LEFT * 0.5,
@@ -839,14 +982,17 @@ func build_building_shells() -> void:
 						Vector2(edge[half], edge[half + 1]), Vector2(base, base), span, sample, Color.WHITE)
 			if span["roof"].is_empty():
 				var cap := wall.back() as Dictionary
-				var solid_cap_color: String = str(span.get("sill_cap_color", cap["rule"].get("roof_color", "")))
+				var solid_cap_color: String = str(cap["rule"].get("roof_color", ""))
 				if span.get("room_edge", false):
-					# Use the wall's own upper trim instead of a broad flat-colored lid.
 					var strip := tile_region(cap["id"], true)
+					var trim := Rect2(strip.position, Vector2(strip.size.x, 7))
+					if span.has("sill_id"):
+						var sill := tile_region(span["sill_id"])
+						if sill.has_area():
+							trim = Rect2(sill.position + Vector2(0, 20), Vector2(XP.TILE, 12))
 					var plane := Vector3(x, edge.y, back)
 					var run := Vector3.BACK * (float(span["front"]) - back)
-					solid.quad(plane, Vector3.RIGHT, run, Rect2(strip.position, Vector2(strip.size.x, 7)),
-						Color("#ccc5b9"))
+					solid.quad(plane, Vector3.RIGHT, run, trim)
 				elif not solid_cap_color.is_empty():
 					var north: float = span["stations"][1]
 					var south: float = span["stations"][0]
@@ -872,6 +1018,34 @@ func build_building_shells() -> void:
 						solid.quad(top + Vector3(0, -0.035, 0.11), width, Vector3.DOWN * 0.060, trim, Color("#987663"))
 			for side in [-1, 1]:
 				close_building_side(span, building_columns.get(x + side, []), side, sample)
+
+
+func build_stair_backing() -> void:
+	# Stairs replace the painted wall cells. Keep a slim, textured return
+	# at a blocked head so the landing still ends against the original wall.
+	for cell: Vector2i in stair_cells:
+		if stair_cells[cell].get("wall_flight", false):
+			RoomGeometry.emit_flight(self, cell)
+		var lip := cell + Vector2i.UP
+		if not sill_heights.has(lip) or stair_cells.has(lip) or spatial.passage_open(cell, lip):
+			continue
+		var id := int(layers[0][cell.y][cell.x])
+		if not auto_indoor_walls.has(cell) and rule_for(id).get("projection") not in ["building_wall", "facade"]:
+			continue
+		var tex := tile_region(id, true)
+		if not tex.has_area():
+			continue
+		# An interior landing can border another walkable floor. Stop at
+		# tread height there so the return does not obscure that aisle.
+		var full_wall := (int(spatial.passage[lip.y][lip.x]) & 15) == 15
+		var height: float = INDOOR_WALL_FULL if full_wall else stair_cells[cell]["levels"].x
+		var top := Vector3(cell.x, height, cell.y)
+		solid.quad(top, Vector3.RIGHT, Vector3.DOWN * top.y, tex)
+		if not full_wall:
+			continue
+		var sill := tile_region(int(layers[0][lip.y][cell.x]))
+		solid.quad(top + Vector3.FORWARD * 0.38, Vector3.RIGHT, Vector3.BACK * 0.38,
+			Rect2(sill.position + Vector2(0, 20), Vector2(XP.TILE, 12)))
 
 
 func building_wall_sample(span: Dictionary) -> Rect2:
@@ -1349,6 +1523,8 @@ func terrain_height(point: Vector2) -> float:
 	var elevation := float(elevation_cells.get(cell, 0.0))
 	if stair_cells.has(cell):
 		return stair_height(stair_cells[cell], point.y - cell.y)
+	elif terrace_corners.has(cell):
+		elevation = cave_wall_height(cell, point)
 	elif escarpment_cells.has(cell):
 		var span: Dictionary = escarpment_cells[cell]["span"]
 		if span.has("slope_z0"):
@@ -1376,13 +1552,28 @@ func index_indoor_walls() -> void:
 			var cell := Vector2i(x, y)
 			if not sill_cells.has(cell) or sill_cells.has(cell + Vector2i.DOWN):
 				continue
-			for offset: int in [1, 2]:
+			for offset: int in [1, 2, 3]:
 				var wy: int = y + offset
 				if wy >= size.y:
 					break
 				var wid := int(layers[0][wy][x])
-				if wid < XP.TILESET_START or rules_by_id.has(wid):
+				if wid < XP.TILESET_START:
 					break
+				# A repeated brick course above a matching wall foot is also
+				# used as flat ground in shafts. Only lift the complete pair.
+				if offset == 3 and (wid != int(layers[0][wy - 1][x]) + 8 or int(layers[0][wy - 1][x]) != int(layers[0][wy - 2][x])):
+					break
+				if rules_by_id.has(wid):
+					var rule: Dictionary = rules_by_id[wid]
+					var wall_course: bool = rule.get("projection") == "facade" and rule["class"] == "wall"
+					if rule.get("projection") == "overlay" and wy + 1 < size.y:
+						var below := wy + 1
+						if int(layers[0][below][x]) == wid:
+							below += 1
+						wall_course = below < size.y and int(layers[0][below][x]) == wid + 8 \
+							and rules_by_id.get(wid + 8, {}).get("projection") == "facade"
+					if not wall_course or layout.has("indoor_wall_cap"):
+						break
 				var winfo: Dictionary = assets.tile_info.get(wid, {})
 				var wimg := assets.tile(wid)
 				if int(winfo.get("priority", 0)) == 0 and (int(winfo.get("passage", 0)) & 15) == 15 \
@@ -1412,16 +1603,13 @@ func index_indoor_walls() -> void:
 				y += 1
 			var y1 := y - 1
 			var cutaway := bool(indoor_floor_north.get(Vector2i(x, y0), false))
-			var south_cell := Vector2i(x, y1 + 1)
-			var south_id := int(layers[0][y1 + 1][x]) if y1 + 1 < size.y else 0
-			var south_mode: String = rule_for(south_id).get("projection", "") if south_id >= 48 else ""
-			var has_wall_south := y1 + 1 < size.y and (auto_indoor_walls.has(south_cell)
-				or south_mode in ["building_wall", "facade"])
+			var masonry_back: bool = layout.has("indoor_wall_cap") and y < size.y and (
+				auto_indoor_walls.has(Vector2i(x, y)) or rule_for(int(layers[0][y][x])).get("projection") in ["building_wall", "facade"])
 			for yy in range(y0, y1 + 1):
 				var c := Vector2i(x, yy)
 				if cutaway:
 					sill_heights[c] = INDOOR_WALL_CUTAWAY
-				elif has_wall_south and yy == y1:
+				elif masonry_back and yy == y1:
 					sill_heights[c] = INDOOR_WALL_FULL
 				else:
 					sill_heights[c] = float(sill_cells[c].get("height", 0.3))
@@ -1714,7 +1902,7 @@ func solve_topological_elevations(platform_heights: Dictionary = {}) -> void:
 			var dh := maxf(0.58, float(cand[5]) * CLIFF_STEP)
 			if not dag.has(u):
 				dag[u] = []
-			dag[u].append([v, dh])
+			dag[u].append([v, dh, 8.0 if cand[0] == 2 else minf(3.0, cand[1] * 0.5)])
 			in_deg[v] = int(in_deg.get(v, 0)) + 1
 	var comp_h := {}
 	var remaining := in_deg.duplicate()
@@ -1743,10 +1931,27 @@ func solve_topological_elevations(platform_heights: Dictionary = {}) -> void:
 		for nb: int in ground_touch[c]:
 			if in_deg.has(nb):
 				comp_h[c] = maxf(float(comp_h[c]), float(comp_h[nb]))
+	# Use a common surface for outdoor terraces. Leave authored platforms
+	# and enclosed backdrops without a height transition on their own profiles.
+	var terraces: bool = layout["space"] == "exterior" and not cliff_parts.is_empty() \
+		and platform_heights.is_empty() and cliff_cells.is_empty() and (not dag.is_empty() or not water_cells.is_empty())
+	if terraces:
+		reconcile_terraces(comp_h, dag, ground_touch, comp, comp_walk)
+		# A sliver enclosed on both sides by the same terrace has no
+		# consistent drop. Keep it on that terrace instead of at sea level.
+		var north_levels := {}
+		for pair: Vector2i in edges:
+			if comp_walk[pair.x] <= 2 and not ground_touch.has(pair.x) and comp_walk[pair.y] > 2 \
+					and not edges[pair].any(func(edge: Dictionary) -> bool: return edge["conn"]):
+				north_levels[pair.x] = comp_h[pair.y]
+		for pair: Vector2i in edges:
+			if north_levels.has(pair.y) and is_equal_approx(north_levels[pair.y], comp_h[pair.x]) \
+					and not edges[pair].any(func(edge: Dictionary) -> bool: return edge["conn"]):
+				comp_h[pair.y] = comp_h[pair.x]
 	for cell: Vector2i in comp:
 		elevation_cells[cell] = comp_h[comp[cell]]
 	elevation_cells.merge(platform_heights, true)
-	level_water_basins(water_cells, cell_kind, passage_grid, platform_heights)
+	level_water_basins(water_cells, cell_kind, passage_grid, platform_heights, terraces)
 	for cell: Vector2i in landings:
 		if not platform_heights.has(cell):
 			var height := float(elevation_cells[cell])
@@ -1835,6 +2040,19 @@ func solve_topological_elevations(platform_heights: Dictionary = {}) -> void:
 				var rise := 0.38 if north_walk and rows < 3 else maxf(0.58, rows * CLIFF_STEP)
 				top_y = maxf(lvl, minf(max_budget, lvl + rise))
 				front_z = float(y1 + 1)
+			if terraces:
+				# A painted face between two parts of the same plateau is a
+				# shallow bank. Do not invent a second wall along its back.
+				if kind_mode == "divider":
+					top_y = base_y + 0.18
+				elif kind_mode == "step_down":
+					top_y = h_north
+					base_y = h_south
+				elif kind_mode == "south_rim":
+					top_y = h_north
+					base_y = h_north - 0.18
+				elif kind_mode == "back_wall":
+					top_y = h_south + rows * CLIFF_STEP
 			var first_rule: Dictionary = parts.front()["rule"]
 			var side_tile: Array = first_rule.get("side_tile", [0, 0])
 			var roof_fallback: Array = first_rule.get("roof_tile", [])
@@ -1847,7 +2065,7 @@ func solve_topological_elevations(platform_heights: Dictionary = {}) -> void:
 			var span := {"x": x, "back_row": y0, "front_row": y1, "parts": parts, "kind": kind_mode,
 				"base_y": base_y, "top_y": top_y, "front_z": front_z, "back_z": back_z,
 				"side_tile": side_tile, "cap_id": cap_id}
-			if kind_mode in ["step_up", "back_wall", "divider"]:
+			if terraces or kind_mode in ["step_up", "back_wall", "divider"]:
 				span["slope_z0"] = back_z + (0.16 if rows == 1 else 0.22)
 			elif cave and kind_mode == "south_rim":
 				span["slope_z0"] = back_z
@@ -1896,11 +2114,189 @@ func solve_topological_elevations(platform_heights: Dictionary = {}) -> void:
 				elif span["kind"] == "step_down":
 					height = span["top_y"]
 				elevation_cells[cell] = height
-	if rules.get("continuous_cave_walls", false):
-		index_cave_wall_vertices()
+	if terraces:
+		continue_border_cliffs()
+	if rules.get("continuous_cave_walls", false) or terraces:
+		index_cave_wall_vertices(terraces)
+	if terraces:
+		index_cliff_entrances()
 
 
-func index_cave_wall_vertices() -> void:
+func continue_border_cliffs() -> void:
+	# A winding north wall can leave just one column of its plateau in
+	# bounds. That strip has no inland contact to establish its height.
+	for x in [0, size.x - 1]:
+		var inward := 1 if x == 0 else -1
+		var shoulder := edge_escarpment(Vector2i(x + inward, 0))
+		if shoulder.get("kind") != "back_wall" or not escarpment_columns.has(x):
+			continue
+		var lip: Dictionary = escarpment_columns[x].front()
+		var rows := int(lip["back_row"])
+		if rows < 1 or rows != int(shoulder["front_row"]) + 1 or not lip.has("slope_z0"):
+			continue
+		var plateau := true
+		for y in range(rows):
+			var cell := Vector2i(x, y)
+			if not elevation_cells.has(cell) or stair_cells.has(cell) or edge_escarpment(cell + Vector2i(inward, 0)) != shoulder:
+				plateau = false
+		if not plateau:
+			continue
+		var crest := float(shoulder["top_y"])
+		for y in range(rows):
+			elevation_cells[Vector2i(x, y)] = crest
+		lip["top_y"] = crest
+		lip["kind"] = "step_up"
+		lip["base_y"] = elevation_cells.get(Vector2i(x, int(lip["front_row"]) + 1), lip["base_y"])
+		lip["border_crest"] = true
+		for y in range(rows, int(lip["front_row"]) + 1):
+			elevation_cells[Vector2i(x, y)] = escarpment_height(lip, y + 0.5)
+
+
+# A transfer can be painted over a second, ordinary rock tile. Inspect the
+# visible course, not just the first layer the elevation solver encountered.
+func dark_cliff_course(cell: Vector2i) -> bool:
+	if not edge_escarpment(cell).has("slope_z0"):
+		return false
+	for layer in range(layers.size() - 1, -1, -1):
+		var id := tile_at(Vector3i(cell.x, cell.y, layer))
+		if id < XP.TILESET_START or rule_for(id).get("projection") != "cliff_face":
+			continue
+		var image := assets.tile(id)
+		if image == null:
+			continue
+		for x in [12, 16, 20]:
+			var pixel := image.get_pixel(x, 16)
+			if pixel.a < 0.9 or pixel.v > 0.32:
+				return false
+		return true
+	return false
+
+
+func index_cliff_entrances() -> void:
+	for event: Dictionary in map.get("events", []):
+		var foot := Vector2i(event["x"], event["y"])
+		var page := XP.default_page(event)
+		if int(page.get("trigger", -1)) not in [1, 2] or not str(page.get("character_name", "")).is_empty():
+			continue
+		if not dark_cliff_course(foot) or not dark_cliff_course(foot + Vector2i.UP):
+			continue
+		# The walkable threshold can pin an entire painted doorway flat,
+		# or contacts around a hill can even reverse the inferred drop.
+		var landing := foot + Vector2i.DOWN
+		var base := float(elevation_cells.get(landing, 0.0))
+		var crown := foot + Vector2i.UP
+		if minf(cave_wall_vertices[crown], cave_wall_vertices[crown + Vector2i.RIGHT]) >= base + 1.0:
+			continue
+		# Keep both jambs level. Follow each rock course outwards, stopping
+		# at the first gap so a nearby stair or separate ledge stays put.
+		var rises := [0.86, 1.72, 2.18]
+		for row in range(rises.size()):
+			var center := foot + Vector2i.UP * row
+			var target := base + float(rises[row])
+			for side in [-1, 1]:
+				for distance in range(5):
+					var cell := center + Vector2i(side * distance, 0)
+					if not edge_escarpment(cell).has("slope_z0"):
+						break
+					if distance > 0 and not edge_escarpment(cell + Vector2i(side, 0)).has("slope_z0"):
+						break
+					var vertex := cell if side < 0 else cell + Vector2i.RIGHT
+					var height := float(cave_wall_vertices[vertex])
+					var weight := 1.0 - smoothstep(0.0, 4.5, distance)
+					cave_wall_vertices[vertex] = lerpf(height, maxf(height, target), weight)
+		# A painted rock toe can be classified as ground even when the
+		# doorway and both courses above it meet at its inner corner.
+		# Carry the raised jamb into that corner, keeping the path level.
+		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT]:
+			var toe := foot + side
+			if not terrace_floor(toe) or (int(spatial.passage[toe.y][toe.x]) & 15) != 15:
+				continue
+			if not edge_escarpment(toe + Vector2i.UP).has("slope_z0"):
+				continue
+			var vertex := foot if side == Vector2i.LEFT else toe
+			if cave_wall_vertices[vertex] > elevation_cells[toe]:
+				if not terrace_corners.has(toe):
+					terrace_corners[toe] = {}
+				terrace_corners[toe][vertex] = cave_wall_vertices[vertex]
+
+
+# XP passage bits split flat ground at props, fences and painted shadows.
+# Fit the observed drops and zero-height contacts together, so a spurious
+# long path cannot leave a building footprint at sea level inside a peak.
+func reconcile_terraces(heights: Dictionary, dag: Dictionary, contacts: Dictionary, components: Dictionary,
+		walk: Dictionary) -> void:
+	var links := {}
+	for id: int in heights:
+		links[id] = []
+		for other: int in contacts.get(id, {}):
+			links[id].append([other, 0.0, 10.0])
+	# Direct contact has the most weight, followed by stairs and ladders,
+	# then by the number of columns supporting a painted drop.
+	for low: int in dag:
+		for edge: Array in dag[low]:
+			var high: int = edge[0]
+			links[low].append([high, -float(edge[1]), edge[2]])
+			links[high].append([low, edge[1], edge[2]])
+	for iteration in 32:
+		var change := 0.0
+		for id: int in links:
+			var sum := 0.0
+			var weight := 0.0
+			for edge: Array in links[id]:
+				sum += (float(heights[edge[0]]) + float(edge[1])) * float(edge[2])
+				weight += float(edge[2])
+			if weight > 0.0:
+				var height := clampf(sum / weight, 0.0, ELEVATION_SAFETY_LIMIT)
+				change = maxf(change, absf(height - float(heights[id])))
+				heights[id] = height
+		if change < 0.001:
+			break
+	# A residual step across unbroken ground creates a hairline wall.
+	# Anchor each patch to its largest walkable component. Compare to the
+	# anchor, not the previous neighbor, so a staircase cannot collapse.
+	var anchors := contacts.keys()
+	anchors.sort_custom(func(a: int, b: int) -> bool: return walk[a] > walk[b])
+	var aligned := {}
+	for anchor: int in anchors:
+		if aligned.has(anchor):
+			continue
+		var patch: Array[int] = [anchor]
+		aligned[anchor] = true
+		while not patch.is_empty():
+			var current: int = patch.pop_back()
+			for neighbor: int in contacts[current]:
+				if aligned.has(neighbor) or absf(heights[neighbor] - heights[anchor]) > 0.44:
+					continue
+				aligned[neighbor] = true
+				heights[neighbor] = heights[anchor]
+				patch.append(neighbor)
+	# Tiny islands completely surrounded by cliff tiles have no graph edge.
+	# Borrow the nearest solved ground instead of punching a hole through it.
+	var queue: Array[Vector2i] = []
+	var nearest := {}
+	var missing := {}
+	for cell: Vector2i in components:
+		var id: int = components[cell]
+		if links[id].is_empty() and int(walk[id]) <= 1:
+			missing[id] = true
+		else:
+			nearest[cell] = id
+			queue.append(cell)
+	var cursor := 0
+	while not missing.is_empty() and cursor < queue.size():
+		var cell := queue[cursor]
+		cursor += 1
+		for side: Vector2i in SIDES:
+			var next := cell + side
+			if nearest.has(next) or not Rect2i(Vector2i.ZERO, size).has_point(next):
+				continue
+			nearest[next] = nearest[cell]
+			queue.append(next)
+			if components.has(next) and missing.erase(components[next]):
+				heights[components[next]] = heights[nearest[cell]]
+
+
+func index_cave_wall_vertices(terraces := false) -> void:
 	var heights := {}
 	var boundary_heights := {}
 	for cell: Vector2i in escarpment_cells:
@@ -1920,7 +2316,12 @@ func index_cave_wall_vertices() -> void:
 		if not boundary_heights.has(vertex):
 			for delta: Vector2i in [Vector2i(-1, -1), Vector2i.UP, Vector2i.LEFT, Vector2i.ZERO]:
 				var cell := vertex + delta
-				if diorama_floor.has(cell) and not escarpment_cells.has(cell) and not stair_cells.has(cell) \
+				if terraces and not escarpment_cells.has(cell) and elevation_cells.has(cell):
+					var level := float(elevation_cells[cell])
+					if stair_cells.has(cell):
+						level = stair_height(stair_cells[cell], vertex.y - cell.y)
+					boundary_heights[vertex] = boundary_heights.get(vertex, Vector2.ZERO) + Vector2(level, 1)
+				elif diorama_floor.has(cell) and not escarpment_cells.has(cell) and not stair_cells.has(cell) \
 						and (int(spatial.passage[cell.y][cell.x]) & 15) != 15:
 					var floor_y := float(elevation_cells.get(cell, 0.0))
 					boundary_heights[vertex] = boundary_heights.get(vertex, Vector2.ZERO) + Vector2(floor_y, 1)
@@ -1935,10 +2336,73 @@ func index_cave_wall_vertices() -> void:
 		for side: Vector2i in SIDES:
 			height += float(cave_wall_vertices.get(vertex + side, middle))
 		smoothed[vertex] = height / 8.0
-	cave_wall_vertices = smoothed
+	cave_wall_vertices = smoothed.duplicate()
+	if terraces:
+		for cell: Vector2i in escarpment_cells:
+			var span := edge_escarpment(cell)
+			if span.get("border_crest", false) and cell.y == int(span["back_row"]):
+				cave_wall_vertices[cell] = span["top_y"]
+				cave_wall_vertices[cell + Vector2i.RIGHT] = span["top_y"]
+			if cell.y == 0 and span.get("kind") == "back_wall":
+				# Keep the crest above the side return even where the ground
+				# on the open side of a pass reaches the north map boundary.
+				for vertex: Vector2i in [cell, cell + Vector2i.RIGHT]:
+					cave_wall_vertices[vertex] = maxf(cave_wall_vertices[vertex], elevation_cells[cell])
+		index_terrace_corners()
+	# Outer corner tiles carry just the painted outline. Extend the wall crest
+	# across them instead of dropping their outside corners to the floor.
+	for vertex: Vector2i in cave_rim_neighbors:
+		if smoothed.has(vertex):
+			continue
+		var crest := -INF
+		for neighbor: Vector2i in cave_rim_neighbors[vertex]:
+			if smoothed.has(neighbor):
+				crest = maxf(crest, smoothed[neighbor])
+		if is_finite(crest):
+			cave_wall_vertices[vertex] = crest
+	if not terraces:
+		# A divider viewed over the path rises toward the camera. Ease its
+		# first course into the path instead of extending a crest through it.
+		for cell: Vector2i in diorama_floor:
+			if not cave_divider_lip(cell):
+				continue
+			var continuous := cave_divider_lip(cell + Vector2i.LEFT) or cave_divider_lip(cell + Vector2i.RIGHT)
+			cave_divider_lips[cell] = continuous
+			if not continuous:
+				continue
+			for offset: Vector2i in [Vector2i(0, 2), Vector2i(1, 2)]:
+				var vertex := cell + offset
+				if cave_wall_vertices.has(vertex):
+					cave_wall_vertices[vertex] = minf(cave_wall_vertices[vertex], foundation_height(cell) + CLIFF_STEP)
 
 
-func level_water_basins(water_cells: Dictionary, cell_kind: Dictionary, passage: Array, platform_heights: Dictionary = {}) -> void:
+func index_terrace_corners() -> void:
+	# At a diagonal bend the lower and upper floors touch just at the
+	# corner between two cliffs. Share its height across all four tiles.
+	for vertex: Vector2i in cave_wall_vertices:
+		for dx: int in [-1, 1]:
+			var front := vertex + Vector2i(mini(dx, 0), 0)
+			var rear := front - Vector2i(dx, 1)
+			if not edge_escarpment(front + Vector2i.UP).has("slope_z0") or not edge_escarpment(rear + Vector2i.DOWN).has("slope_z0"):
+				continue
+			if not terrace_floor(front) or not terrace_floor(rear) or elevation_cells[front] + CLIFF_STEP >= elevation_cells[rear]:
+				continue
+			var height := (float(elevation_cells[front]) + float(elevation_cells[rear])) * 0.5
+			cave_wall_vertices[vertex] = height
+			for cell: Vector2i in [front, rear]:
+				if not terrace_corners.has(cell):
+					terrace_corners[cell] = {}
+				terrace_corners[cell][vertex] = height
+
+
+func terrace_floor(cell: Vector2i) -> bool:
+	if not elevation_cells.has(cell) or escarpment_cells.has(cell) or stair_cells.has(cell) or platform_cells.has(cell):
+		return false
+	var id := int(layers[0][cell.y][cell.x])
+	return id >= 48 and rule_for(id)["class"] == "ground"
+
+
+func level_water_basins(water_cells: Dictionary, cell_kind: Dictionary, passage: Array, platform_heights: Dictionary = {}, terraces := false) -> void:
 	var visited := {}
 	for seed: Vector2i in water_cells:
 		if visited.has(seed) or not water_cells[seed] or platform_heights.has(seed):
@@ -1947,11 +2411,15 @@ func level_water_basins(water_cells: Dictionary, cell_kind: Dictionary, passage:
 		visited[seed] = true
 		var cursor := 0
 		var lowest_water := INF
+		var coastal_faces := 0
 		var lowest_shore := INF
 		while cursor < basin.size():
 			var cell := basin[cursor]
 			cursor += 1
-			lowest_water = minf(lowest_water, float(elevation_cells.get(cell, 0.0)))
+			if terraces and cell_kind.get(cell) == "cliff":
+				coastal_faces += 1
+			else:
+				lowest_water = minf(lowest_water, float(elevation_cells.get(cell, 0.0)))
 			for side: Vector2i in SIDES:
 				var next := cell + side
 				if water_cells.get(next, false) and not platform_heights.has(next) and not visited.has(next):
@@ -1961,8 +2429,22 @@ func level_water_basins(water_cells: Dictionary, cell_kind: Dictionary, passage:
 						and (int(passage[next.y][next.x]) & 15) != 15:
 					lowest_shore = minf(lowest_shore, float(elevation_cells.get(next, INF)))
 		var level := lowest_shore if is_finite(lowest_shore) else lowest_water
+		if coastal_faces >= 2:
+			level = minf(level, lowest_water)
 		for cell in basin:
-			elevation_cells[cell] = level
+			# The painted lip above a coastal face belongs to the land, even
+			# when a sign or another prop blocks passage on the upper layer.
+			if coastal_faces >= 2 and cell_kind.get(cell + Vector2i.DOWN) == "cliff" and coastal_lip(cell):
+				continue
+			elevation_cells[cell] = level if is_finite(level) else 0.0
+
+
+func coastal_lip(cell: Vector2i) -> bool:
+	for layer in range(1, layers.size()):
+		var id := tile_at(Vector3i(cell.x, cell.y, layer))
+		if id >= XP.TILESET_START and rule_for(id).get("projection") == "overlay" and rule_for(id)["class"] == "ground":
+			return true
+	return false
 
 
 func split_escarpment_at_platforms(span: Dictionary, heights: Dictionary) -> Array[Dictionary]:
@@ -2069,8 +2551,11 @@ static func escarpment_height(span: Dictionary, z: float) -> float:
 
 func escarpment_part(key: Vector3i, rule: Dictionary) -> bool:
 	var part: Dictionary = escarpment_cells.get(Vector2i(key.x, key.y), {})
-	if part.is_empty() or key.z >= layers.size() or key.z < int(part["key"].z):
+	if part.is_empty() or key.z >= layers.size():
 		return false
+	if key.z < int(part["key"].z):
+		return layout["space"] == "exterior" and cave_wall_vertices.has(Vector2i(key.x, key.y)) \
+			and rule["class"] == "ground" and rule.get("projection", "") in ["", "overlay"]
 	var mode: String = rule.get("projection", "")
 	return mode == "cliff_face" or (part["span"].has("slope_z0") and key.z > int(part["key"].z)
 		and ((rule["class"] == "ground" and mode in ["", "overlay"])
@@ -2103,7 +2588,7 @@ func place_escarpment_tile(id: int, key: Vector3i) -> void:
 func place_escarpment_course(key: Vector3i, span: Dictionary) -> void:
 	var ids: Array[int] = []
 	var painted: Array[Vector3i] = []
-	for layer in range(key.z, layers.size()):
+	for layer in range(layers.size()):
 		var source := Vector3i(key.x, key.y, layer)
 		var id := tile_at(source)
 		if id < 48 or not escarpment_part(source, rule_for(id)):
@@ -2114,7 +2599,13 @@ func place_escarpment_course(key: Vector3i, span: Dictionary) -> void:
 			painted.append(source)
 	var backed: bool = (is_cave_style() and rules.get("continuous_cave_walls", false)) \
 		or (layout["space"] == "exterior" and int(span["back_row"]) == 0)
-	var region := escarpment_region(ids, XP.tile_id(span["side_tile"]), backed)
+	var backing := XP.tile_id(span["side_tile"])
+	if layout["space"] == "exterior" and cave_wall_vertices.has(Vector2i(key.x, key.y)):
+		# Curved edge tiles may only carry half a face. Back their transparent
+		# wedges with the authored ground, even when painted over moving water.
+		backed = rule_for(tile_at(Vector3i(key.x, key.y, 0)))["class"] != "water" or key.y == int(span["back_row"])
+		backing = int(span["cap_id"])
+	var region := escarpment_region(ids, backing, backed)
 	if not region.has_area():
 		return
 	var course := escarpment_course(span, key.y)
@@ -2122,7 +2613,7 @@ func place_escarpment_course(key: Vector3i, span: Dictionary) -> void:
 	var down := Vector3(0, course.w - course.y, course.z - course.x)
 	var across := Vector3.RIGHT
 	var corner := Vector2i(key.x, key.y)
-	if rules.get("continuous_cave_walls", false) and cave_wall_vertices.has(corner):
+	if cave_wall_vertices.has(corner):
 		var nw := cave_floor_vertex(corner, 0.0)
 		var ne := cave_floor_vertex(corner + Vector2i.RIGHT, 0.0)
 		var sw := cave_floor_vertex(corner + Vector2i.DOWN, 0.0)
@@ -2144,15 +2635,16 @@ func escarpment_region(ids: Array[int], side_id: int, backed := false) -> Rect2:
 		return tile_region(ids[0], true)
 	var token := "escarpment/%d/%s" % [side_id if backing != null else 0, str(ids)]
 	if not atlas.regions.has(token):
-		var image := upright_image(ids[0]).duplicate() as Image
-		for index in range(1, ids.size()):
-			image.blend_rect(upright_image(ids[index]), Rect2i(0, 0, XP.TILE, XP.TILE), Vector2i.ZERO)
-		if is_cave_style():
+		var cave := is_cave_style()
+		var image := backing.duplicate() as Image if backing != null else null
+		for id in ids:
+			var source := assets.tile(id) if cave else upright_image(id)
+			if image == null:
+				image = source.duplicate()
+			else:
+				image.blend_rect(source, Rect2i(0, 0, XP.TILE, XP.TILE), Vector2i.ZERO)
+		if cave:
 			clear_cave_void_pixels(image)
-		if backing != null:
-			var closed := backing.duplicate() as Image
-			closed.blend_rect(image, Rect2i(0, 0, XP.TILE, XP.TILE), Vector2i.ZERO)
-			image = closed
 		atlas.insert(token, image)
 	return atlas.regions[token]
 
@@ -2330,8 +2822,10 @@ func edge_levels(cell: Vector2i, neighbor: Vector2i, span: Dictionary, a: Vector
 			height = foundation_height(neighbor) - 0.012
 		elif not platform_cells.has(neighbor):
 			height = float(elevation_cells.get(neighbor, 0.0))
+	elif terrace_corners.has(cell):
+		return Vector2(cave_wall_height(cell, a), cave_wall_height(cell, b))
 	elif rules.get("continuous_cave_walls", false):
-		return Vector2(cave_wall_vertices.get(Vector2i(a.round()), height), cave_wall_vertices.get(Vector2i(b.round()), height))
+		return Vector2(cave_floor_vertex(Vector2i(a.round()), height).y, cave_floor_vertex(Vector2i(b.round()), height).y)
 	return Vector2(height, height)
 
 
@@ -2346,12 +2840,13 @@ func close_height_gap(a: Vector2, b: Vector2, high: Vector2, low: Vector2, regio
 	# Split where the profiles cross. Exactly one column is higher on each side of the intersection.
 	if drop.x <= 0.0:
 		start = start.lerp(end, drop.x / (drop.x - drop.y))
-		batch.triangle(start, end, end + Vector3.DOWN * drop.y, region, tint)
+		drop.x = 0.0
 	elif drop.y <= 0.0:
 		end = start.lerp(end, drop.x / (drop.x - drop.y))
-		batch.triangle(start, end, start + Vector3.DOWN * drop.x, region, tint)
-	else:
-		batch.quad(start, end - start, Vector3.DOWN * drop.x, region, tint, Rect2(), Vector3.ZERO, drop.x - drop.y)
+		drop.y = 0.0
+	# Keep the rock grain vertical at a taper. A gable triangle maps its
+	# peak to the middle of the tile and turns a stone return sideways.
+	batch.quad(start, end - start, Vector3.DOWN * drop.x, region, tint, Rect2(), Vector3.ZERO, drop.x - drop.y)
 
 
 func index_tileset_stairs(platform_heights: Dictionary = {}) -> void:
@@ -2642,13 +3137,19 @@ func index_cave_floor() -> void:
 					continue
 				var rule := rule_for(id)
 				var mode: String = rule.get("projection", "")
+				if mode == "void" and rules.get("continuous_cave_walls", false):
+					has_content = false
+					has_floor = false
+					continue
 				if mode in ["void", "sill"]:
 					continue
 				has_content = true
 				if not supports_floor.has(id):
 					var kind: String = rule["class"]
 					supports_floor[id] = kind != "baked_shadow" and (kind != "ground"
-						or mode == "stairs" or not spatial.dark_tile(id))
+						or mode == "stairs" or not spatial.dark_tile(id)
+						or (mode == "overlay" and id >= XP.TILESET_START and assets.tile(id) != null
+							and assets.tile(id).get_used_rect().has_area()))
 				has_floor = has_floor or supports_floor[id]
 			if has_floor or (has_content and (int(passage[y][x]) & 15) != 15):
 				diorama_floor[cell] = true
@@ -2674,6 +3175,11 @@ func foundation_height(cell: Vector2i) -> float:
 	var height := float(elevation_cells.get(cell, 0.0))
 	if escarpment_cells.has(cell):
 		height = minf(height, float(escarpment_cells[cell]["span"]["base_y"]))
+		# The shared rim may dip below the original column at a bend.
+		# Keep the backing plane below both triangles of the finished face.
+		if layout["space"] == "exterior" and cave_wall_vertices.has(cell):
+			for offset: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]:
+				height = minf(height, float(cave_wall_vertices.get(cell + offset, height)))
 	return height
 
 
@@ -2725,14 +3231,25 @@ func build_diorama() -> void:
 			volumes.quad(start + Vector3.DOWN * 0.384, across[i], Vector3.DOWN * 0.066, Rect2(), Color("#31231f"))
 
 
+func surface_vertex(cell: Vector2i, vertex: Vector2i, height: float, edge_lift := 0.0) -> Vector3:
+	if terrace_corners.has(cell):
+		var level := float(terrace_corners[cell].get(vertex, elevation_cells[cell]))
+		return Vector3(vertex.x, level + edge_lift, vertex.y)
+	return cave_floor_vertex(vertex, height, edge_lift)
+
+
 func cave_wall_height(cell: Vector2i, point: Vector2) -> float:
 	var progress := (point - Vector2(cell)).clampf(0.0, 1.0)
-	var ne := cave_floor_vertex(cell + Vector2i.RIGHT, 0.0).y
-	var sw := cave_floor_vertex(cell + Vector2i.DOWN, 0.0).y
+	var ne := surface_vertex(cell, cell + Vector2i.RIGHT, 0.0).y
+	var sw := surface_vertex(cell, cell + Vector2i.DOWN, 0.0).y
+	var nw := surface_vertex(cell, cell, 0.0).y
+	var se := surface_vertex(cell, cell + Vector2i.ONE, 0.0).y
+	if layout["space"] == "exterior" and absf(nw - se) < absf(ne - sw):
+		if progress.x >= progress.y:
+			return nw + (ne - nw) * progress.x + (se - ne) * progress.y
+		return nw + (sw - nw) * progress.y + (se - sw) * progress.x
 	if progress.x + progress.y <= 1.0:
-		var nw := cave_floor_vertex(cell, 0.0).y
 		return nw + (ne - nw) * progress.x + (sw - nw) * progress.y
-	var se := cave_floor_vertex(cell + Vector2i.ONE, 0.0).y
 	return se + (sw - se) * (1.0 - progress.x) + (ne - se) * (1.0 - progress.y)
 
 
@@ -2750,29 +3267,33 @@ func cave_floor_vertex(vertex: Vector2i, height: float, edge_lift := 0.0) -> Vec
 				sum += foundation_height(vertex + delta)
 				count += 1
 		height = sum / count - 0.012 + edge_lift
-	if neighbors.size() == 2:
-		var middle := (Vector2(neighbors[0]) + Vector2(neighbors[1])) * 0.5
-		var roundness := 0.58 + 0.09 * sin(vertex.x * 2.03 + vertex.y * 1.49)
-		point = point.lerp(middle, roundness)
-		if wall:
-			var left := float(cave_wall_vertices.get(neighbors[0], height - edge_lift)) + edge_lift
-			var right := float(cave_wall_vertices.get(neighbors[1], height - edge_lift)) + edge_lift
-			height = lerpf(height, (left + right) * 0.5, 0.52)
+	if wall and neighbors.size() == 2:
+		var left := float(cave_wall_vertices.get(neighbors[0], height - edge_lift)) + edge_lift
+		var right := float(cave_wall_vertices.get(neighbors[1], height - edge_lift)) + edge_lift
+		height = lerpf(height, (left + right) * 0.5, 0.52)
 	return Vector3(point.x, height, point.y)
 
 
 func cave_floor_quad(batch: Meshes.Batch, cell: Vector2i, height: float, region: Rect2, tone := Color.WHITE,
 		edge_lift := 0.0) -> void:
-	var nw := cave_floor_vertex(cell, height, edge_lift)
-	var ne := cave_floor_vertex(cell + Vector2i.RIGHT, height, edge_lift)
-	var sw := cave_floor_vertex(cell + Vector2i.DOWN, height, edge_lift)
-	var se := cave_floor_vertex(cell + Vector2i.ONE, height, edge_lift)
+	var nw := surface_vertex(cell, cell, height, edge_lift)
+	var ne := surface_vertex(cell, cell + Vector2i.RIGHT, height, edge_lift)
+	var sw := surface_vertex(cell, cell + Vector2i.DOWN, height, edge_lift)
+	var se := surface_vertex(cell, cell + Vector2i.ONE, height, edge_lift)
 	batch.quad(nw, ne - nw, sw - nw, region, tone, Rect2(), Vector3.ZERO, se.y - ne.y - sw.y + nw.y)
 	batch.vertices[batch.vertices.size() - 1] = se
+	# Split a stepped bend along its flatter diagonal. Cutting across the
+	# slope alternates flat and steep triangles on every other course.
+	if layout["space"] == "exterior" and absf(nw.y - se.y) < absf(ne.y - sw.y):
+		var start := batch.vertices.size() - 4
+		batch.indices[batch.indices.size() - 4] = start + 3
+		batch.indices[batch.indices.size() - 3] = start
+		batch.indices[batch.indices.size() - 2] = start + 3
+		batch.indices[batch.indices.size() - 1] = start + 2
 
 
 func cave_floor_height(cell: Vector2i, point: Vector2, height: float) -> float:
-	# Read the same two triangles as cave_floor_quad, including rounded rim vertices.
+	# Read the same two triangles as cave_floor_quad, including rim vertices.
 	var a := cave_floor_vertex(cell, height, 0.012)
 	var b := cave_floor_vertex(cell + Vector2i.RIGHT, height, 0.012)
 	var c := cave_floor_vertex(cell + Vector2i.DOWN, height, 0.012)
@@ -2795,122 +3316,44 @@ func cave_floor_height(cell: Vector2i, point: Vector2, height: float) -> float:
 
 
 func build_cave_rim(stone: Rect2, floor_batch: Meshes.Batch, tone: Color) -> void:
-	var rock := Rect2()
-	for span: Array in escarpment_columns.values():
-		rock = tile_region(XP.tile_id(span.front()["side_tile"]), true)
-		break
-	if not rock.has_area():
-		rock = stone
-	var masks := {}
+	# Trace the silhouette on the source pixels, including inward corners.
+	# Extruding each exposed pixel also extrudes the dither around the outline.
 	for cell: Vector2i in diorama_floor:
 		if edge_escarpment(cell).has("slope_z0"):
 			continue
-		var rim := cave_rim_region(cell) if cave_rim_tiles.has(cell) else Rect2()
+		var rim := cave_rim_region(cell)
+		if rim.has_area():
+			cave_rim_surfaces[cell] = true
 		cave_floor_quad(floor_batch, cell, foundation_height(cell) - 0.012, rim if rim.has_area() else stone, tone)
-		if not rim.has_area():
-			continue
-		# Match the surface shader's alpha test. The opaque boundary can be
-		# several pixels inside the rounded grid, leaving the old skirt detached.
-		if not masks.has(rim):
-			var slot := Meshes.Atlas.slot_index(Meshes.Atlas.slot_cell(rim.position))
-			var mask := BitMap.new()
-			mask.create_from_image_alpha(atlas.pictures[slot], 0.5)
-			masks[rim] = mask
-		cave_rim_surfaces[cell] = masks[rim]
-	for cell: Vector2i in diorama_floor:
-		var mask: BitMap = cave_rim_surfaces.get(cell)
-		var height := foundation_height(cell) - 0.012
-		for side in SIDES.size():
-			var other: Vector2i = cell + SIDES[side]
-			var adjacent: BitMap = cave_rim_surfaces.get(other)
-			if mask == null and adjacent == null and diorama_floor.has(other):
-				continue
-			var start := Vector2i(EDGE_CORNERS[side]) * XP.TILE
-			var step := Vector2i(EDGE_RUNS[side])
-			if mask == null and adjacent == null:
-				cave_side(floor_batch, cell, height, start, start + step * XP.TILE, rock, tone)
-				continue
-			# Merge runs along each silhouette, including the part of an
-			# uncut neighbor that is now exposed by the adjacent cutaway.
-			var normal: Vector2i = SIDES[side]
-			var pixel := start + step.min(Vector2i.ZERO) - normal.max(Vector2i.ZERO)
-			for depth in (XP.TILE if mask != null else 1):
-				var begin := -1
-				for along in range(XP.TILE + 1):
-					var point := pixel + along * step - depth * normal
-					var exposed := along < XP.TILE and (mask == null or mask.get_bitv(point))
-					if exposed:
-						if depth > 0:
-							exposed = not mask.get_bitv(point + normal)
-						elif adjacent != null:
-							exposed = not adjacent.get_bitv(point - normal * (XP.TILE - 1))
-						else:
-							exposed = not diorama_floor.has(other)
-					if exposed and begin == -1:
-						begin = along
-					elif not exposed and begin != -1:
-						var base := start - depth * normal
-						cave_side(floor_batch, cell, height, base + step * begin, base + step * along, rock, tone)
-						begin = -1
+	# The painted outline is transparent on both sides of an inside bend.
+	# Keep the silhouette but back the joint with the original rock surface.
+	for lip: Vector2i in cave_divider_lips:
+		cave_floor_quad(floor_batch, lip, foundation_height(lip) - 0.025, stone, tone, -0.013)
+		var below := lip + Vector2i.DOWN
+		if cave_divider_lips[lip] and not cave_rim_tiles.has(below):
+			cave_floor_quad(floor_batch, below, foundation_height(below) - 0.025, stone, tone.darkened(0.16), -0.013)
 
 
-# Interpolate in the same two triangles as cave_floor_quad, not a bilinear
-# patch. A straight texture-space edge bends where it crosses the diagonal.
-func cave_side(batch: Meshes.Batch, cell: Vector2i, height: float, first: Vector2i, last: Vector2i,
-		rock: Rect2, tone: Color) -> void:
-	var d1 := first.x + first.y - XP.TILE
-	var d2 := last.x + last.y - XP.TILE
-	if d1 * d2 < 0:
-		var middle := first - (last - first).abs().sign() * d1
-		cave_side(batch, cell, height, first, middle, rock, tone)
-		cave_side(batch, cell, height, middle, last, rock, tone)
-		return
-	var a := cave_side_point(cell, height, first)
-	var b := cave_side_point(cell, height, last)
-	if minf(a.y - a.w, b.y - b.w) <= 0.001:
-		return
-	var top := Vector3(a.x, a.y, a.z)
-	var end := Vector3(b.x, b.y, b.z)
-	cave_wall_edges.append(top)
-	cave_wall_edges.append(end)
-	var pixels := Rect2(rock.position, Vector2(minf(rock.size.x, Vector2(first - last).length()), rock.size.y))
-	batch.quad(top, end - top, Vector3.DOWN * (a.y - a.w), pixels, tone.darkened(0.13),
-		Rect2(), Vector3.ZERO, (b.w - b.y) - (a.w - a.y))
-
-
-func cave_side_point(cell: Vector2i, height: float, pixel: Vector2i) -> Vector4:
-	# Always interpolate shared edges from the same end. Opposite winding
-	# otherwise leaves sub-texel cracks from float rounding at tile seams.
-	if pixel.x == XP.TILE:
-		cell.x += 1
-		pixel.x = 0
-	if pixel.y == XP.TILE:
-		cell.y += 1
-		pixel.y = 0
-	var uv := Meshes.Batch.tile_uv(pixel)
-	var far := uv.x + uv.y > 1.0
-	var origin := cell + Vector2i.ONE if far else cell
-	if far:
-		uv = Vector2.ONE - uv
-	var point := Vector4.ZERO
-	var weights := [1.0 - uv.x - uv.y, uv.x, uv.y]
-	for index in 3:
-		if weights[index] <= 0.0:
-			continue
-		var offset: Vector2i = [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN][index]
-		var corner := origin - offset if far else origin + offset
-		var pos := cave_floor_vertex(corner, height)
-		point += Vector4(pos.x, pos.y, pos.z, cave_rim_foot(corner)) * weights[index]
-	return point
-
-
-func cave_rim_foot(vertex: Vector2i) -> float:
-	var height := INF
-	for delta: Vector2i in [Vector2i(-1, -1), Vector2i.UP, Vector2i.LEFT, Vector2i.ZERO]:
-		var cell := vertex + delta
-		if diorama_floor.has(cell):
-			height = minf(height, foundation_height(cell))
-	return height - 0.20
+func cave_divider_lip(cell: Vector2i) -> bool:
+	if not diorama_floor.has(cell) or cave_rim_tiles.has(cell) or (int(spatial.passage[cell.y][cell.x]) & 15) == 15 \
+			or (int(spatial.passage[cell.y + 1][cell.x]) & 15) != 15:
+		return false
+	var outline := false
+	for layer in layers:
+		if is_cave_rim_course(int(layer[cell.y][cell.x])):
+			outline = true
+	if not outline:
+		return false
+	if edge_escarpment(cell + Vector2i.DOWN).get("kind") == "divider":
+		return true
+	for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]:
+		var near := cell + side
+		if (int(spatial.passage[near.y][near.x]) & 15) == 15:
+			return false
+	for x in range(cell.x - 2, cell.x + 3):
+		if edge_escarpment(Vector2i(x, cell.y + 1)).get("kind") == "divider":
+			return true
+	return false
 
 
 func border_elevation(point: Vector2) -> float:
@@ -2923,22 +3366,129 @@ func border_elevation(point: Vector2) -> float:
 func edge_height(point: Vector2) -> float:
 	var outside := point.distance_to(point.clamp(Vector2.ZERO, Vector2(size)))
 	var relief := sin(point.x * 0.33 + point.y * 0.19) * cos(point.y * 0.28)
+	# Beyond the fixed falloff the interpolated elevation has zero weight.
+	# Foothills use a height-dependent falloff and still need all four samples.
+	if not foothills and (outside >= 4.5 or elevation_cells.is_empty()):
+		return relief * smoothstep(1.0, 9.0, outside) * 0.62
 	var sample := point.clamp(Vector2(0.5, 0.5), Vector2(size) - Vector2(0.5, 0.5)) - Vector2(0.5, 0.5)
 	var origin := sample.floor()
 	var phase := sample - origin
-	var near := lerpf(border_elevation(origin), border_elevation(origin + Vector2.RIGHT), phase.x)
-	var far := lerpf(border_elevation(origin + Vector2.DOWN), border_elevation(origin + Vector2.ONE), phase.x)
-	return lerpf(near, far, phase.y) * (1.0 - smoothstep(0.0, 4.5, outside)) \
+	var a := border_elevation(origin)
+	var b := border_elevation(origin + Vector2.RIGHT)
+	var c := border_elevation(origin + Vector2.DOWN)
+	var d := border_elevation(origin + Vector2.ONE)
+	var near := lerpf(a, b, phase.x)
+	var far := lerpf(c, d, phase.x)
+	var height := lerpf(near, far, phase.y)
+	# Meet the higher lip at a step. Lowering the shared vertex exposes the panorama.
+	if foothills:
+		height = lerpf(maxf(maxf(a, b), maxf(c, d)), height, smoothstep(0.0, 3.0, outside))
+	elif outside == 0.0:
+		# Start the slope behind the exit, leaving the low path level up to its sides.
+		if point.y == 0 or point.y == size.y:
+			height = minf(a, b) if phase.x > 0.0 else a
+		elif point.x == 0 or point.x == size.x:
+			height = minf(a, c) if phase.y > 0.0 else a
+	var falloff := maxf(4.5, height * 3.0) if foothills else 4.5
+	return height * (1.0 - smoothstep(0.0, falloff, outside)) \
 		+ relief * smoothstep(1.0, 9.0, outside) * 0.62
+
+
+func has_panorama_foothills() -> bool:
+	# A mountain silhouette leaves sky above its shoulders but runs off the
+	# bottom of the map. Keep the empty summit corners and enclosed gaps open.
+	if str(map.get("panorama_name", "")).is_empty() or elevation_cells.is_empty():
+		return false
+	if int(layers[0][0][0]) >= 48 or int(layers[0][0][-1]) >= 48:
+		return false
+	for id in layers[0][-1]:
+		if int(id) < 48:
+			return false
+	return true
+
+
+func facade_underlay(cell: Vector2i) -> int:
+	# Raising a wall or gate can uncover an empty backing tile or half a
+	# stair. Preserve any painted ground and fill only behind its gaps.
+	var upright := Vector3i(cell.x, cell.y, 1)
+	if not building_cells.has(cell) and not auto_stacks.has(upright):
+		return base_id
+	var backing := int(layers[0][cell.y][cell.x])
+	var empty := true
+	if backing >= 48:
+		if rule_for(backing)["class"] != "ground":
+			return base_id
+		var image := assets.tile(backing)
+		if image != null and image.detect_alpha() == Image.ALPHA_NONE:
+			return base_id
+		empty = image == null or not image.get_used_rect().has_area()
+	var passage: Array = map["cells"]["passage_mask"]
+	var front := cell + Vector2i.DOWN
+	var samples: Array[Vector2i] = [front]
+	if building_cells.has(cell):
+		var part: Dictionary = building_cells[cell]
+		var span: Dictionary = part["span"]
+		if cell.y != span["front_row"] or part["key"].z == 0 or part["rule"]["projection"] != "building_wall":
+			return base_id
+		# A sign or statue can block the paving immediately in front.
+		samples.append(front + Vector2i.LEFT)
+		samples.append(front + Vector2i.RIGHT)
+		samples.append(Vector2i(cell.x, int(span["back_row"]) - 1))
+	else:
+		var group: Dictionary = auto_stacks[upright]
+		if not group["visible"]:
+			return base_id
+		if (int(passage[cell.y][cell.x]) & 15) == 0:
+			samples.append(cell + Vector2i.UP)
+		elif empty and cell.y == group["bottom"]:
+			# A solid gatepost stands beside the path, not on its walkable cells.
+			samples.assign([cell + Vector2i.LEFT, cell + Vector2i.RIGHT])
+		else:
+			return base_id
+	for sample in samples:
+		if not Rect2i(Vector2i.ZERO, size).has_point(sample) or (int(passage[sample.y][sample.x]) & 15) != 0:
+			continue
+		for layer in range(layers.size()):
+			var key := Vector3i(sample.x, sample.y, layer)
+			var id := tile_at(key)
+			if id < 48 or (id < XP.TILESET_START and id % 48 != 0) or auto_stacks.has(key) or building_part(key):
+				continue
+			var rule := rule_for(id)
+			if rule["class"] != "ground" or rule.get("projection", "") not in ["", "overlay"]:
+				continue
+			var image := assets.tile(id)
+			if image != null and image.detect_alpha() == Image.ALPHA_NONE:
+				return id
+	return base_id
+
+
+func extension_height(point: Vector2, heights: Dictionary[Vector2, float]) -> float:
+	if not heights.has(point):
+		heights[point] = edge_height(point)
+	return heights[point]
 
 
 func build_ground_extension() -> bool:
 	if bool(layout.get("sky_void", false)) or bool(rules.get("sky_void", false)) or int(layout.get("edge_padding", 20)) == 0:
 		return false
 	var padding := clampi(int(layout.get("edge_padding", 20)), 18, 28)
+	foothills = has_panorama_foothills()
+	var extension := panorama_ground if foothills else ground
+	var details: Array = rules.get("edge_details", [])
+	var grass_ids := PackedInt32Array(rules.get("south_grass_ids", []))
+	var grass := not grass_ids.is_empty()
+	var south_id := base_id
+	var scatter := RandomNumberGenerator.new()
+	scatter.seed = int(map["map_id"])
 	var base := tile_region(base_id)
 	var bounds := Rect2i(Vector2i.ZERO, size)
 	var open_water_ids := {}
+	var roads := {}
+	var repeat_tiles := {}
+	var strip_layers := {}
+	for coord in rules.get("edge_repeat", []):
+		repeat_tiles[XP.tile_id(coord)] = true
+	var side_fills := {}
 	for id: int in assets.tile_info:
 		if id >= 48 and id < XP.TILESET_START:
 			var rule := rule_for(id)
@@ -2949,24 +3499,72 @@ func build_ground_extension() -> bool:
 	var side_names := ["east", "south", "west", "north"]
 	for index in range(SIDES.size()):
 		var side: Vector2i = SIDES[index]
+		var count := size.y if side.x else size.x
+		index_border_bridges(side, open_water_ids)
+		var counts := {}
+		for along in range(count):
+			var cell := Vector2i(size.x - 1 if side.x > 0 else 0, along) if side.x \
+				else Vector2i(along, size.y - 1 if side.y > 0 else 0)
+			var id := tile_at(Vector3i(cell.x, cell.y, 0))
+			if id >= XP.TILESET_START and id != base_id and rule_for(id)["class"] == "ground":
+				counts[id] = int(counts.get(id, 0)) + 1
+				if counts[id] * 2 > count and not side_fills.has(side):
+					var image := assets.tile(id)
+					if image != null and image.detect_alpha() == Image.ALPHA_NONE:
+						side_fills[side] = tile_region(id)
+						if side == Vector2i.DOWN:
+							south_id = id
+			var road := border_road(cell)
+			# Ordinary XP tiles have no autotile shape. Only continue declared
+			# paving and banks that repeat inland on the same layer.
+			if not repeat_tiles.is_empty() and not road:
+				for layer in range(layers.size() - 1, -1, -1):
+					var key := Vector3i(cell.x, cell.y, layer)
+					var tile := tile_at(key)
+					if repeat_tiles.has(tile) and tile_at(key - Vector3i(side.x, side.y, 0)) == tile:
+						roads[cell + side] = tile
+						strip_layers[cell + side] = layer
+						break
+			# A road following the map boundary should not become parallel stripes.
+			if road and border_continues(road, side) \
+					and floori(border_road(cell - side) / 48.0) == floori(road / 48.0):
+				roads[cell + side] = road
 		if side_names[index] in outlets or edge_has_open_water(side, open_water_ids):
-			wet_edges[side] = true
+			wet_edges[side] = side_names[index] in outlets
+	# Check the actual fill, since the same sheet can extend grass, paving or sand.
+	if grass and south_id not in grass_ids:
+		details = []
+	var grass_cells := {}
+	# Adjacent quads share corners. Keep the original double precision until
+	# the height offset is applied, then let Vector3 round as before.
+	var heights: Dictionary[Vector2, float] = {}
 	for y in range(-padding, size.y + padding):
 		for x in range(-padding, size.x + padding):
 			var cell := Vector2i(x, y)
 			if bounds.has_point(cell):
 				if base.has_area():
 					var lift := foundation_height(cell)
-					ground.quad(Vector3(x, lift - 0.012, y), Vector3.RIGHT, Vector3.BACK, base)
+					var floor_id := facade_underlay(cell)
+					var underlay := base if floor_id == base_id else tile_region(floor_id)
+					ground.quad(Vector3(x, lift - 0.012, y), Vector3.RIGHT, Vector3.BACK, underlay)
 				continue
 			var border := cell.clamp(Vector2i.ZERO, size - Vector2i.ONE)
+			if foothills and (y < 0 or int(layers[0][border.y][border.x]) < 48):
+				continue
 			var difference := cell - border
 			var edge := Vector2i(signi(difference.x), signi(difference.y))
 			var distance := maxi(absi(difference.x), absi(difference.y))
-			var region := base
+			var fill: Rect2 = side_fills.get(Vector2i(0, edge.y), side_fills.get(edge, base))
+			var region := fill
 			var wet_layer := extension_water_layer(cell, wet_edges, open_water_ids)
 			if wet_layer >= 0:
-				var id := int(layers[wet_layer][border.y][border.x])
+				var source: Vector3i = bridge_water.get(border, Vector3i(border.x, border.y, wet_layer))
+				var id := tile_at(source)
+				if bridge_water.has(border) and first_deck_layer.has(border):
+					for layer in range(1, layers.size()):
+						var key := Vector3i(border.x, border.y, layer)
+						if bridge_decks.has(key):
+							place_bridge(tile_at(key), key, difference)
 				var shore := 0
 				for side in range(SIDES.size()):
 					if extension_water_layer(cell + SIDES[side], wet_edges, open_water_ids) < 0:
@@ -2984,32 +3582,131 @@ func build_ground_extension() -> bool:
 							close_height_gap(first, last, wet, dry, base, 0.0001)
 							close_height_gap(last, first, Vector2(dry.y, dry.x), wet, base, 0.0001)
 			elif region.has_area():
-				var id := tile_at(Vector3i(border.x, border.y, 0))
-				if id >= 48 and rule_for(id)["class"] == "ground" and distance <= 2:
+				var outlet := border + edge
+				var id := int(roads.get(outlet, tile_at(Vector3i(border.x, border.y, 0))))
+				if strip_layers.has(outlet):
+					region = tile_region(id)
+				elif id >= 48 and id < XP.TILESET_START and rule_for(id)["class"] == "ground" and (roads.has(outlet) or distance <= 2):
 					var mirrored := mirrored_border_tile(id, Vector2i(absi(difference.x) % 2, absi(difference.y) % 2))
 					if mirrored.has_area():
 						region = mirrored
 				var point := Vector2(cell)
-				var top := Vector3(x, -0.012 + edge_height(point), y)
-				var right := Vector3(x + 1, -0.012 + edge_height(point + Vector2.RIGHT), y)
-				var bottom := Vector3(x, -0.012 + edge_height(point + Vector2.DOWN), y + 1)
-				var far := Vector3(x + 1, -0.012 + edge_height(point + Vector2.ONE), y + 1)
+				var top := Vector3(x, -0.012 + extension_height(point, heights), y)
+				var right := Vector3(x + 1, -0.012 + extension_height(point + Vector2.RIGHT, heights), y)
+				var bottom := Vector3(x, -0.012 + extension_height(point + Vector2.DOWN, heights), y + 1)
+				var far := Vector3(x + 1, -0.012 + extension_height(point + Vector2.ONE, heights), y + 1)
 				var tone := Color.WHITE.lerp(Color("#a9b59e"), smoothstep(0, 13, Vector2(difference).length()) * 0.8)
-				ground.quad(top, right - top, bottom - top, region, tone, Rect2(), Vector3.ZERO,
+				var density := 0.16 * (1.0 - smoothstep(3.0, 10.0, distance)) if grass else 0.16
+				var scatter_here := (edge.y > 0 and not roads.has(outlet)) if grass else distance > 1
+				if not details.is_empty() and region == fill and scatter_here and scatter.randf() < density \
+						and absf(top.y - far.y) < 0.8 and absf(right.y - bottom.y) < 0.8:
+					var choice := scatter.randi_range(0, details.size() - 1)
+					if grass:
+						# Keep clusters, but vary the plants touching in this and the previous row.
+						var above := cell + Vector2i.UP
+						var nearby := [grass_cells.get(cell + Vector2i.LEFT), grass_cells.get(above),
+							grass_cells.get(above + Vector2i.LEFT), grass_cells.get(above + Vector2i.RIGHT)]
+						for attempt in range(details.size() - 1):
+							if choice not in nearby:
+								break
+							choice = (choice + 1) % details.size()
+						grass_cells[cell] = choice
+					id = XP.tile_id(details[choice])
+					var detail := tile_region(id)
+					if detail.has_area():
+						region = detail
+				var lift := 0.0
+				if strip_layers.has(outlet) or (region != fill and assets.tile(id).detect_alpha() != Image.ALPHA_NONE):
+					extension.quad(top, right - top, bottom - top, fill, tone, Rect2(), Vector3.ZERO,
+						far.y - bottom.y - right.y + top.y)
+					# Match the source layer above the recessed ground to avoid a seam across a channel.
+					lift = 0.012 + int(strip_layers[outlet]) * LAYER_GAP if strip_layers.has(outlet) else LAYER_GAP
+				extension.quad(top + Vector3.UP * lift, right - top, bottom - top, region, tone, Rect2(), Vector3.ZERO,
 					far.y - bottom.y - right.y + top.y)
+				if distance == 1 and not foothills and not elevation_cells.is_empty() and edge.length_squared() == 1:
+					join_ground_extension(border, edge, fill)
 	build_border_canopies()
 	return base.has_area()
 
 
+func join_ground_extension(border: Vector2i, edge: Vector2i, fill: Rect2) -> void:
+	# The outer ground shares smoothed vertices. The map ends in level steps,
+	# even where the two ends of the same extension tile straddle that level.
+	var side := SIDES.find(edge)
+	var a: Vector2 = Vector2(border) + EDGE_CORNERS[side]
+	var b: Vector2 = a + EDGE_RUNS[side]
+	var level := edge_levels(border + edge, border, {}, a, b)
+	var outer := Vector2(edge_height(a), edge_height(b))
+	if (outer - level).abs().length_squared() < 0.000001:
+		return
+	outer -= Vector2.ONE * 0.012
+	close_height_gap(a, b, level, outer, fill, 0.00001)
+	close_height_gap(b, a, Vector2(outer.y, outer.x), Vector2(level.y, level.x), fill, 0.00001)
+
+
+func border_continues(id: int, side: Vector2i) -> bool:
+	# XP shapes with a painted end cap must stop, even if the next cell inland
+	# uses the same sheet. Repeating the cap creates disconnected stepping stones.
+	# XP.PARTS indexes a six-column sheet of half-tiles, starting at one.
+	var parts: Array = XP.PARTS[id % 48]
+	var first := int(parts[0]) - 1
+	var last := int(parts[3]) - 1
+	match side:
+		Vector2i.LEFT: return first % 6 != 0
+		Vector2i.UP: return first < 12 or first >= 18
+		Vector2i.RIGHT: return last < 12 or last % 6 != 5
+		Vector2i.DOWN: return last < 42
+	return true
+
+
+func index_border_bridges(side: Vector2i, water_ids: Dictionary) -> void:
+	# The deck can replace the water underneath it in XP. A continuous
+	# upper-layer span must have water on both sides, including its rails.
+	var along := Vector2i(absi(side.y), absi(side.x))
+	var bounds := Rect2i(Vector2i.ZERO, size)
+	for start: Vector2i in first_deck_layer:
+		if bounds.has_point(start + side) or first_deck_layer.has(start - along):
+			continue
+		var end := start
+		while first_deck_layer.get(end, 0) > 0:
+			end += along
+		var left := start - along
+		if end == start or not bounds.has_point(left) or not bounds.has_point(end):
+			continue
+		for layer in range(layers.size() - 1, -1, -1):
+			var a := Vector3i(left.x, left.y, layer)
+			var b := Vector3i(end.x, end.y, layer)
+			if not water_ids.has(tile_at(a)) or not water_ids.has(tile_at(b)):
+				continue
+			bridge_water[left] = a
+			bridge_water[end] = b
+			var cell := start
+			while cell != end:
+				bridge_water[cell] = a
+				cell += along
+			break
+
+
 func extension_water_layer(cell: Vector2i, wet_edges: Dictionary, water_ids: Dictionary) -> int:
 	var border := cell.clamp(Vector2i.ZERO, size - Vector2i.ONE)
+	if bridge_water.has(border):
+		return bridge_water[border].z
 	var direction := cell - border
 	if (direction.x != 0 and not wet_edges.has(Vector2i(signi(direction.x), 0))) \
 			or (direction.y != 0 and not wet_edges.has(Vector2i(0, signi(direction.y)))):
 		return -1
 	for layer in range(layers.size() - 1, -1, -1):
-		if water_ids.has(tile_at(Vector3i(border.x, border.y, layer))):
-			return layer
+		var id := tile_at(Vector3i(border.x, border.y, layer))
+		if not water_ids.has(id):
+			continue
+		# One open river does not turn every closed pond along that edge into an outlet.
+		var horizontal := Vector2i(signi(direction.x), 0)
+		var vertical := Vector2i(0, signi(direction.y))
+		if direction.x and not wet_edges[horizontal] and not border_continues(id, horizontal):
+			continue
+		if direction.y and not wet_edges[vertical] and not border_continues(id, vertical):
+			continue
+		return layer
 	return -1
 
 
@@ -3019,21 +3716,37 @@ func edge_has_open_water(side: Vector2i, water_ids: Dictionary) -> bool:
 	var tangent := Vector2i(absi(side.y), absi(side.x))
 	var wet_count := 0
 	var consecutive := 0
+	var open_run := 0
 	for index in range(count):
 		var cell := origin + tangent * index
 		var wet := false
 		for layer: Array in layers:
-			if water_ids.has(int(layer[cell.y][cell.x])):
+			var id := int(layer[cell.y][cell.x])
+			if water_ids.has(id):
 				wet = true
+				open_run = open_run + 1 if border_continues(id, side) else 0
 				break
 		if wet:
 			wet_count += 1
 			consecutive += 1
-			if consecutive >= 6:
+			# A narrow stream can consist of just two banks and one center tile.
+			if consecutive >= 6 or open_run >= 3:
 				return true
 		else:
 			consecutive = 0
+			open_run = 0
 	return wet_count * 10 >= count * 3
+
+
+func border_road(cell: Vector2i) -> int:
+	# Some exits carry the paving on layer two, over the local grass or embankment.
+	for layer in range(layers.size() - 1, -1, -1):
+		var id := int(layers[layer][cell.y][cell.x])
+		if id >= 48 and id < XP.TILESET_START and rule_for(id)["class"] == "ground":
+			var name := str(assets.tile_info[id].get("image_name", "")).to_lower()
+			if rule_for(id).get("edge_path", Spatial.has_word(name, ["road", "g_ground", "道路"])):
+				return id
+	return 0
 
 
 func build_border_canopies() -> void:
@@ -3041,7 +3754,7 @@ func build_border_canopies() -> void:
 		return
 	var templates: Array[Rect2i] = []
 	var instances := {}
-	var foliage_tiles: Array[int] = []
+	var batch := solid if foothills else border_canopies
 	for layer in range(layers.size()):
 		for y in range(size.y):
 			for x in range(size.x):
@@ -3049,20 +3762,21 @@ func build_border_canopies() -> void:
 				if id < XP.TILESET_START:
 					continue
 				var rule := rule_for(id)
+				if foothills and not rule.get("complete_stamp", false):
+					continue
 				if rule.get("wind", 0.0) > 0.02 and rule.get("projection") == "stack" and rule.has("atlas_rect"):
 					var stamp := stamp_key(Vector3i(x, y, layer), id, rule)
 					if not instances.has(stamp):
 						instances[stamp] = true
 						templates.append(rule["atlas_rect"])
-				elif not rule.has("atlas_rect") and rule["class"] in ["billboard", "prop"] and spatial.foliage(id):
-					var image := assets.tile(id)
-					if image != null and image.get_used_rect().size.x >= 24:
-						foliage_tiles.append(id)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(map["map_id"]) * 941
-	if templates.is_empty() and foliage_tiles.is_empty():
+	# Isolated green tiles can be opaque fragments from the middle of a crown.
+	if templates.is_empty():
 		return
-	for side: Vector2i in SIDES:
+	for side: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP]:
+		if foothills and side == Vector2i.UP:
+			continue
 		var count := size.y if side.x else size.x
 		for along in range(-3, count + 3, 3):
 			var edge_along := clampi(along, 0, count - 1)
@@ -3071,7 +3785,7 @@ func build_border_canopies() -> void:
 			if border_has_water(border):
 				continue
 			var wooded := border_has_cover(border, side)
-			if not wooded and side != Vector2i.UP:
+			if not wooded and side != Vector2i.UP and not foothills:
 				continue
 			for row in range(3):
 				if not wooded and row == 0:
@@ -3080,28 +3794,29 @@ func build_border_canopies() -> void:
 				var tangent := Vector2(side.y, -side.x) * rng.randf_range(-1.45, 1.45)
 				var point := Vector2(border) + Vector2(0.5, 0.5) + outward + tangent
 				# Give each generated corner tree to the first of its two borders.
-				if side.y != 0 and (point.x < 0.0 or point.x >= size.x):
+				if point.y >= size.y or (side.y != 0 and (point.x < 0.0 or point.x >= size.x)):
+					continue
+				var root := Vector2i(point.floor()).clamp(Vector2i.ZERO, size - Vector2i.ONE)
+				if foothills and (point.y < 0.0 or int(layers[0][root.y][root.x]) < 48 or row != 1):
+					continue
+				if bridge_water.has(root) or border_has_water(root) or border_road(root) != 0:
 					continue
 				var tone := Color("#c2ceba").lerp(Color("#7e9b88"), row / 2.0)
-				if not templates.is_empty():
-					var area := templates[rng.randi_range(0, templates.size() - 1)]
-					var scale_factor := rng.randf_range(0.62, 0.93) * (1.0 + row * 0.13)
-					var clearance := area.size.x * scale_factor * 0.5 + 0.20
-					point += Vector2(side) * maxf(0.0, clearance - absf((point - Vector2(border)).dot(Vector2(side))) + 1.0)
-					var left := point.x - area.size.x * scale_factor * 0.5
-					var base_y := edge_height(point)
-					var profile := Vector3(base_y, area.size.y * scale_factor, 0.034)
-					for y in range(area.size.y):
-						for x in range(area.size.x):
-							var region := tile_region(XP.tile_id([area.position.x + x, area.position.y + y]), true)
-							if region.has_area():
-								var top := Vector3(left + x * scale_factor, base_y + (area.size.y - y) * scale_factor, point.y)
-								border_canopies.quad(top, Vector3.RIGHT * scale_factor, Vector3.DOWN * scale_factor, region, tone, Rect2(), profile)
-				else:
-					var id := foliage_tiles[rng.randi_range(0, foliage_tiles.size() - 1)]
-					var extent := rng.randf_range(1.1, 1.8)
-					var top := Vector3(point.x - extent * 0.5, edge_height(point) + extent, point.y)
-					border_canopies.quad(top, Vector3.RIGHT * extent, Vector3.DOWN * extent, tile_region(id, true), tone)
+				var area := templates[rng.randi_range(0, templates.size() - 1)]
+				var scale_factor := rng.randf_range(0.62, 0.93) * (1.0 + row * 0.13)
+				var clearance := area.size.x * scale_factor * 0.5 + 0.20
+				point += Vector2(side) * maxf(0.0, clearance - absf((point - Vector2(border)).dot(Vector2(side))) + 1.0)
+				var left := point.x - area.size.x * scale_factor * 0.5
+				var base_y := edge_height(point)
+				if foothills and absf(base_y - edge_height(point + Vector2.DOWN * 0.5)) > 0.4:
+					continue
+				var profile := Vector3(base_y, area.size.y * scale_factor, 0.034)
+				for y in range(area.size.y):
+					for x in range(area.size.x):
+						var region := tile_region(XP.tile_id([area.position.x + x, area.position.y + y]), true)
+						if region.has_area():
+							var top := Vector3(left + x * scale_factor, base_y + (area.size.y - y) * scale_factor, point.y)
+							batch.quad(top, Vector3.RIGHT * scale_factor, Vector3.DOWN * scale_factor, region, tone, Rect2(), profile)
 
 
 func border_has_water(cell: Vector2i) -> bool:
@@ -3123,8 +3838,7 @@ func border_has_cover(border: Vector2i, side: Vector2i) -> bool:
 				if id < 48:
 					continue
 				var rule := rule_for(id)
-				if rule["class"] == "wall" or rule.get("projection") in ["terrain", "facade", "roof"] \
-						or (id >= XP.TILESET_START and rule["class"] in ["billboard", "prop"] and spatial.foliage(id)):
+				if rule.get("projection") == "stack" and rule.get("wind", 0.0) > 0.02:
 					return true
 	return false
 
@@ -3246,10 +3960,13 @@ func place_tile(id: int, key: Vector3i) -> void:
 		if ladder_columns.has(key):
 			place_ladder(id, key, ladder_columns[key])
 		return
-	if mode == "planter":
+	if mode == "planter" or rule.get("extrude_down", false):
 		if planter_tiles.get(cell) == key:
 			place_planter(id, key, rule)
-		return
+		# Suspended edges keep all original ground layers, even where
+		# two different grass corners overlap in one cell.
+		if mode == "planter":
+			return
 	if mode == "wall_mount":
 		if not place_wall_mount(id, key, rule):
 			upright_tile(id, key, rule)
@@ -3295,10 +4012,9 @@ func place_tile(id: int, key: Vector3i) -> void:
 		return
 	if mode == "deck":
 		if key.z >= layers.size():
-			var level := ground_height(position_2d)
 			var region := tile_region(id, false, true)
 			if region.has_area():
-				solid.quad(Vector3(key.x, maxf(0.12, level) + y, key.y), Vector3.RIGHT, Vector3.BACK, region)
+				solid.quad(Vector3(key.x, event_deck_height(cell), key.y), Vector3.RIGHT, Vector3.BACK, region)
 		return
 	if mode == "boundary":
 		var sample := tile_region(XP.tile_id(rule["side_tile"]), true)
@@ -3306,7 +4022,8 @@ func place_tile(id: int, key: Vector3i) -> void:
 		box(solid, Vector3(key.x + 0.31, bottom, key.y), Vector3(0.38, float(rule["height"]), 1.0), sample, Color.WHITE)
 		return
 	if auto_stacks.has(key):
-		auto_stack_tile(id, key, rule, auto_stacks[key])
+		if auto_stacks[key]["visible"]:
+			auto_stack_tile(id, key, rule, auto_stacks[key])
 		return
 	if mode == "fixture":
 		if not place_fixture(id, key, rule):
@@ -3351,10 +4068,14 @@ func place_tile(id: int, key: Vector3i) -> void:
 					lift = ground_height(position_2d)
 				if stair_cells.has(cell):
 					lift = stair_cells[cell]["levels"].z
-				if rules.get("continuous_cave_walls", false):
+				if terrace_corners.has(cell):
+					cave_floor_quad(ground, cell, lift, region, Color.WHITE, y)
+				elif rules.get("continuous_cave_walls", false):
 					cave_floor_quad(ground, cell, y + lift, region, Color.WHITE, y + 0.012)
 				else:
 					ground.quad(Vector3(key.x, y + lift, key.y), Vector3.RIGHT, Vector3.BACK, region)
+					if rule.has("border_center") and key.z < layers.size():
+						extend_overlay(cell, key.z, y + lift, rule["border_center"])
 		_:
 			if mode in ["stack", "furniture"] and rule.has("atlas_rect"):
 				stack_tile(id, key, rule)
@@ -3362,6 +4083,74 @@ func place_tile(id: int, key: Vector3i) -> void:
 				rail_tile(id, key, rule)
 			else:
 				upright_tile(id, key, rule)
+
+
+func clipped_overlay_layer(cell: Vector2i, side: Vector2i, center: Array) -> int:
+	# A few opaque pixels on a scalloped rim do not mean it was cut off.
+	var mid := (Vector2i.ONE + side) * (XP.TILE / 2)
+	mid = mid.clampi(0, XP.TILE - 1)
+	var offset := Vector2i(side.y, side.x) * (XP.TILE / 4)
+	# One continuous outline can cross several XP layers.
+	for layer in range(layers.size() - 1, -1, -1):
+		var id := tile_at(Vector3i(cell.x, cell.y, layer))
+		if not rules_by_id.has(id) or rules_by_id[id].get("border_center") != center:
+			continue
+		var image := assets.tile(id)
+		if image != null and image.get_pixelv(mid - offset).a >= 0.5 and image.get_pixelv(mid + offset).a >= 0.5:
+			return layer
+	return -1
+
+
+func extend_overlay(cell: Vector2i, layer: int, height: float, center: Array) -> void:
+	# Continue cropped decorations outside the map with the outer ring
+	# of a 3x3 stamp. Leave the source cells and their layer order intact.
+	var bounds := Rect2i(Vector2i.ZERO, size)
+	var corner := Vector2i.ZERO
+	for side: Vector2i in SIDES:
+		if bounds.has_point(cell + side) or clipped_overlay_layer(cell, side, center) != layer:
+			continue
+		corner += side
+		var tangent := Vector2i(side.y, side.x)
+		var image := assets.tile(tile_at(Vector3i(cell.x, cell.y, layer)))
+		var end := Vector2i.ZERO
+		for delta: Vector2i in [-tangent, tangent]:
+			var neighbor := cell + delta
+			if not bounds.has_point(neighbor):
+				continue
+			var adjacent := clipped_overlay_layer(neighbor, side, center)
+			# A transparent corner within the same layer separates lobes.
+			# Across layers the lower layer can continue under that corner.
+			var tip := (side + delta + Vector2i.ONE) * (XP.TILE / 2)
+			if adjacent < 0 or (adjacent == layer and image.get_pixelv(tip.clampi(0, XP.TILE - 1)).a < 0.5):
+				end += delta
+		overlay_border_tile(cell + side, height, XP.grid(center) + side + end)
+		if not bounds.has_point(cell - tangent) or clipped_overlay_layer(cell - tangent, side, center) < 0:
+			extend_overlay_run(cell, side, height - layer * LAYER_GAP, center)
+	if corner.x and corner.y:
+		overlay_border_tile(cell + corner, height, XP.grid(center) + corner)
+
+
+func extend_overlay_run(first: Vector2i, side: Vector2i, base: float, center: Array) -> void:
+	# Tuck a rounded section behind a long edge. A full three-tile stamp
+	# needs two clear tiles at either end to keep the corners distinct.
+	var tangent := Vector2i(side.y, side.x)
+	var bounds := Rect2i(Vector2i.ZERO, size)
+	var length := 1
+	while bounds.has_point(first + tangent * length) and clipped_overlay_layer(first + tangent * length, side, center) >= 0:
+		length += 1
+	if length < 7:
+		return
+	var middle := first + tangent * (length / 2)
+	for delta: Vector2i in [-tangent, Vector2i.ZERO, tangent]:
+		var source := XP.grid(center) + delta
+		overlay_border_tile(middle + delta + side, base - LAYER_GAP, source)
+		overlay_border_tile(middle + delta + side * 2, base - LAYER_GAP, source + side)
+
+
+func overlay_border_tile(cell: Vector2i, height: float, coord: Vector2i) -> void:
+	var region := tile_region(XP.tile_id([coord.x, coord.y]))
+	if region.has_area():
+		panorama_ground.quad(Vector3(cell.x, height, cell.y), Vector3.RIGHT, Vector3.BACK, region)
 
 
 func shaft_course(id: int, key: Vector3i, rule: Dictionary) -> bool:
@@ -3379,66 +4168,72 @@ func is_cave_rim_course(id: int) -> bool:
 	if id < XP.TILESET_START or rule_for(id).get("projection") != "overlay":
 		return false
 	var art := XP.atlas_coord(id)
-	return art.y == 4 or (art.y == 5 and art.x in [0, 2, 3, 4])
+	return art.y in [4, 5] or art in [Vector2i(4, 8), Vector2i(3, 10)]
 
 
-func clear_cave_void_pixels(image: Image) -> void:
-	var void_id := tile_at(Vector3i.ZERO)
-	if rule_for(void_id).get("projection") != "void":
-		return
-	var source := assets.tile(void_id)
+func clear_cave_void_pixels(image: Image, rim: Image = null) -> void:
+	# XP can paint the backdrop over an empty base layer. Sample the
+	# uppermost painted tile, as the floor and cliff outlines both use it.
+	var source: Image
+	for layer in range(layers.size() - 1, -1, -1):
+		var id := tile_at(Vector3i(0, 0, layer))
+		if id < 48:
+			continue
+		if rule_for(id).get("projection") == "void":
+			source = assets.tile(id)
+		break
 	if source == null:
 		return
 	var void_color := source.get_pixel(16, 16)
+	# The outline includes a dithered halo intended for XP's solid backdrop.
+	var threshold := void_color.v + 0.38
+	var floor_tile := assets.tile(base_id)
+	if floor_tile != null and rim != null:
+		threshold = minf(threshold, floor_tile.get_pixel(16, 16).v * 0.72)
 	for y in range(XP.TILE):
 		for x in range(XP.TILE):
-			if image.get_pixel(x, y).is_equal_approx(void_color):
+			var pixel := image.get_pixel(x, y)
+			if pixel.is_equal_approx(void_color) or (rim != null and rim.get_pixel(x, y).a > 0.9 and pixel.v < threshold):
 				image.set_pixel(x, y, Color.TRANSPARENT)
 
 
 func cave_rim_region(cell: Vector2i) -> Rect2:
 	var rim_id := 0
-	var exposed := 0
-	for side in range(SIDES.size()):
-		if cutout.has(cell + SIDES[side]):
-			exposed |= 1 << side
+	var ids: Array[int] = []
 	for layer in range(layers.size()):
 		var id := tile_at(Vector3i(cell.x, cell.y, layer))
+		if id < 48:
+			continue
+		# Merge stone underlays with the outline so upper courses cannot
+		# repaint an already clipped corner with a square of ground.
 		if is_cave_rim_course(id):
-			rim_id = id
-	var base := tile_at(Vector3i(cell.x, cell.y, 0))
-	if rim_id == 0 or exposed == 0 or (base >= 48 and rule_for(base)["class"] != "ground"):
+			var art := XP.atlas_coord(id)
+			if (art.x <= 4 and art.y <= 5) or art == Vector2i(3, 10):
+				rim_id = id
+			ids.append(id)
+		elif layer == 0:
+			ids.append(id)
+	if rim_id == 0 or rule_for(ids[0])["class"] not in ["ground", "baked_shadow"]:
 		return Rect2()
-	var token := "cave rim/%d/%d/%d" % [base, rim_id, exposed]
+	var token := "cave rim/%s" % str(ids)
 	if atlas.regions.has(token):
 		return atlas.regions[token]
-	var source := assets.tile(rim_id)
-	if source == null:
-		return Rect2()
-	var rim := source.duplicate() as Image
-	clear_cave_void_pixels(rim)
-	var underlay := assets.tile(base)
-	if rim_id == base or underlay == null:
-		return atlas.insert(token, rim)
-	var image := underlay.duplicate() as Image
-	var bounds := Rect2i(0, 0, XP.TILE, XP.TILE)
-	# Pull the opaque backing in to the painted contour on each exposed side.
-	for side in range(SIDES.size()):
-		if not exposed & (1 << side):
+	var image: Image
+	for id in ids:
+		var source := assets.tile(id)
+		if source == null:
 			continue
-		var outward: Vector2i = SIDES[side]
-		var tangent := Vector2i(absi(outward.y), absi(outward.x))
-		var start := outward.max(Vector2i.ZERO) * (XP.TILE - 1)
-		for along in range(XP.TILE):
-			var point := start + tangent * along
-			while bounds.has_point(point) and rim.get_pixelv(point).a < 0.75:
-				image.set_pixelv(point, Color.TRANSPARENT)
-				point -= outward
-	image.blend_rect(rim, bounds, Vector2i.ZERO)
+		if image == null:
+			image = source.duplicate()
+		else:
+			image.blend_rect(source, Rect2i(0, 0, XP.TILE, XP.TILE), Vector2i.ZERO)
+	if image == null:
+		return Rect2()
+	clear_cave_void_pixels(image, assets.tile(rim_id))
 	return atlas.insert(token, image)
 
 
-func place_bridge(id: int, key: Vector3i) -> void:
+func place_bridge(id: int, key: Vector3i, offset := Vector2i.ZERO) -> void:
 	var cell := Vector2i(key.x, key.y)
 	var rebuilt: bool = rule_for(id).get("projection") == "arch_deck" and (
 		arch_parapets.has(cell + Vector2i.UP) or arch_parapets.has(cell + Vector2i.UP * 2))
@@ -3446,7 +4241,7 @@ func place_bridge(id: int, key: Vector3i) -> void:
 	if not region.has_area():
 		return
 	var level: float = bridge_decks[key]
-	var top := Vector3(key.x, level + key.z * LAYER_GAP, key.y)
+	var top := Vector3(key.x + offset.x, level + key.z * LAYER_GAP, key.y + offset.y)
 	if arch_approaches.has(cell):
 		arch_approach_quad(solid, key, region, key.z * LAYER_GAP)
 	else:
@@ -3486,6 +4281,8 @@ func place_bridge(id: int, key: Vector3i) -> void:
 		# The painted arch and rail share the deck's south edge.
 		if i == 1 and arch_front:
 			continue
+		if bridge_water.has(cell) and not Rect2i(Vector2i.ZERO, size).has_point(cell + SIDES[i]):
+			continue
 		if not deck_heights.has(cell + SIDES[i]):
 			if arch_approaches.has(cell):
 				var edge: Vector2 = arch_approaches[cell]
@@ -3493,6 +4290,16 @@ func place_bridge(id: int, key: Vector3i) -> void:
 				start.y = lerpf(edge.x, edge.y, offsets[i].x) + key.z * LAYER_GAP
 				solid.quad(start, across[i] + Vector3.UP * (edge.y - edge.x) * across[i].x, Vector3.DOWN * 0.12, strip)
 				continue
+			# The rail may occupy only part of the outer column. Fold its
+			# painted edge down instead of extruding a detached, broken strip.
+			if not bridge_water.is_empty() and SIDES[i].x != 0 and not rebuilt:
+				var painted := assets.tile(id).get_used_rect()
+				var rim := painted.end.x if i == 0 else painted.position.x
+				if rim > 0 and rim < XP.TILE:
+					var sample := Rect2(region.position + Vector2(rim - 4 if i == 0 else rim, 0), Vector2(4, XP.TILE))
+					var rail := top + Vector3.RIGHT * (float(rim) / XP.TILE)
+					solid.quad(rail, Vector3.DOWN * 0.12, Vector3.BACK, sample, Color("#a3927d"))
+					continue
 			solid.quad(top + offsets[i], across[i], Vector3.DOWN * 0.12, strip, Color("#a3927d"))
 
 
@@ -3624,8 +4431,9 @@ func index_surface_details() -> void:
 				var id := tile_at(key)
 				if id < XP.TILESET_START or authored_tiles.has(key):
 					continue
-				var mode: String = rule_for(id).get("projection", "")
-				if mode not in ["ladder", "planter"]:
+				var rule := rule_for(id)
+				var mode: String = rule.get("projection", "")
+				if mode not in ["ladder", "planter"] and not rule.get("extrude_down", false):
 					continue
 				var source := upright_image(id)
 				if source == null or not source.get_used_rect().has_area():
@@ -3633,6 +4441,10 @@ func index_surface_details() -> void:
 				var cell := Vector2i(x, y)
 				if mode == "ladder":
 					ladders[cell] = key
+				elif mode == "planter" and covered_in_xp(key):
+					# Raising an entirely hidden fragment exposes both its top
+					# and a disconnected strip of masonry above the overlay.
+					continue
 				else:
 					planter_tiles[cell] = key
 	for cell: Vector2i in ladders:
@@ -3784,8 +4596,12 @@ func place_planter(id: int, key: Vector3i, rule: Dictionary) -> void:
 	if not span.is_empty():
 		footprint = float(span["front"] - span["back"]) / span["roof"].size()
 	var height := float(rule.get("height", 0.32))
-	var top := Vector3(key.x, center.y + height, center.z - footprint * 0.5)
-	solid.quad(top, Vector3.RIGHT, Vector3.BACK * footprint, tile_region(id, true))
+	# A suspended platform keeps its painted top at the authored ground level.
+	var downward: bool = rule.get("extrude_down", false)
+	var rise := key.z * LAYER_GAP if downward else height
+	var top := Vector3(key.x, center.y + rise, center.z - footprint * 0.5)
+	if not downward:
+		solid.quad(top, Vector3.RIGHT, Vector3.BACK * footprint, tile_region(id, true))
 	var source := upright_image(id)
 	var side_sample := Rect2()
 	if rule.has("side_tile"):
@@ -3798,7 +4614,9 @@ func place_planter(id: int, key: Vector3i, rule: Dictionary) -> void:
 			continue
 		var other := surface_anchor(Vector2(near) + Vector2(0.5, 0.5), neighbor.z)
 		var other_id := tile_at(neighbor)
-		if is_equal_approx(center.y, other.y) and is_equal_approx(height, float(rule_for(other_id).get("height", 0.32))):
+		var adjacent_rule := rule_for(other_id)
+		if is_equal_approx(center.y, other.y) and is_equal_approx(height, float(adjacent_rule.get("height", 0.32))) \
+				and downward == adjacent_rule.get("extrude_down", false):
 			neighbors[side] = upright_image(other_id)
 	# Trace the outside of the painted footprint in two-pixel steps.
 	for y in range(0, XP.TILE, 2):
@@ -3821,6 +4639,8 @@ func place_planter(id: int, key: Vector3i, rule: Dictionary) -> void:
 					float(side.x >= 0 and side.y >= 0) * footprint / 16.0)
 				if side_sample.has_area():
 					var strip := Rect2(side_sample.position + Vector2(posmod(key.x * 6 + x + y, 24), 8), Vector2(2, 16))
+					if downward:
+						strip = Rect2(side_sample.position + Vector2(x if side.y else y, 0), Vector2(2, XP.TILE))
 					solid.quad(corner, stride, Vector3.DOWN * height, strip)
 				else:
 					volumes.quad(corner, stride, Vector3.DOWN * height, Rect2(), Color(pixel, 1.0).darkened(0.20))
@@ -4408,6 +5228,10 @@ func stack_tile(id: int, key: Vector3i, rule: Dictionary) -> void:
 		return
 	var profile := Vector3(y, (foot_row + foot) * scale_factor, float(rule.get("wind", 0.0)))
 	var foliage: bool = layout["space"] == "exterior" and profile.z > 0.02 and profile.y >= 1.3 and not rule.has("depth")
+	# A sliver in the last XP row belongs to a tree beyond the south edge.
+	# Completing it would plant an entire trunk between the camera and an exit.
+	if foliage and origin.y == size.y - 1 and foot_row >= 2:
+		return
 	if foliage and not foliage_stamps.has(group_key):
 		var pivot := Vector3(origin.x + area.size.x * 0.5, y, z)
 		foliage_stamps[group_key] = {"batch": Meshes.Batch.new(true), "pivot": pivot}
@@ -4491,10 +5315,6 @@ func tree_card(stamp: Dictionary, top: Vector3, scale_factor: float, region: Rec
 	var wind := Vector3(0, profile.y, profile.z)
 	var down := Vector3.DOWN * scale_factor
 	batch.quad(local, Vector3.RIGHT, down, region, Color.WHITE, Rect2(), wind)
-	# A narrower crossing canopy carries the silhouette through side views.
-	var cross_axis := Vector3(0.31, 0, 0.62)
-	batch.quad(cross_axis * local.x + Vector3.UP * local.y, cross_axis, down,
-		region, Color("#949e89"), Rect2(), wind)
 
 
 func add_stamp_roof(left: Vector3, width: float, depth: float, rise: float, texture: Rect2, tone: Color) -> void:
@@ -4700,6 +5520,30 @@ func build_roof(roof: Dictionary, rear_left: Vector3, front_right: Vector3) -> v
 		box(solid, origin + Vector3(-0.075, dimensions.y - 0.075, -0.075), Vector3(dimensions.x + 0.15, 0.15, dimensions.z + 0.15), region, Color("#e6c597"))
 
 
+func is_ground_event(graphic: String) -> bool:
+	return graphic in layout.get("ground_event_graphics", [])
+
+
+func is_event_deck(tile: int) -> bool:
+	return tile >= XP.TILESET_START and rules_by_id.get(tile, {}).get("projection") == "deck"
+
+
+func event_deck_height(cell: Vector2i) -> float:
+	# A switched span can join permanent piers, or sit directly over panorama.
+	# Never register it as permanent geometry when the page is inactive.
+	var level := ground_height(Vector2(cell) + Vector2(0.5, 0.5))
+	for side: Vector2i in SIDES:
+		level = maxf(level, deck_heights.get(cell + side, level))
+	return level + layers.size() * LAYER_GAP
+
+
+func place_ground_event(sprite: Sprite3D) -> void:
+	# XP anchors the full frame at the bottom of its cell, including transparent margins.
+	sprite.rotation.x = -PI * 0.5
+	sprite.position = Vector3.BACK * (0.5 - sprite.get_item_rect().size.y * sprite.pixel_size * 0.5)
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func build_events(pack: Dictionary = {}) -> void:
 	var positions: Dictionary = {}
 	for definition in layout.get("event_positions", []):
@@ -4719,10 +5563,17 @@ func build_events(pack: Dictionary = {}) -> void:
 				continue
 			var event_id := int(event["id"])
 			var definition: Dictionary = positions.get(event_id, fixture_placement(cell, name))
-			var foot := Vector2(cell) + Vector2(0.5, 0.64)
+			var flat := is_ground_event(name)
+			var foot := Vector2(cell) + Vector2(0.5, 0.5 if flat else 0.64)
 			var anchor := XP.vec3(definition["position"]) if definition.has("position") else actor_surface_point(foot)
 			var scale_factor := float(definition.get("scale", 1.0))
 			var sprite := XP.sprite(texture, int(page["direction"]), int(page["pattern"]), scale_factor)
+			if definition.has("wall_step"):
+				fit_wall_event(sprite, definition["wall_step"])
+			if flat:
+				place_ground_event(sprite)
+				XP.set_actor_material(sprite, false, "translucent")
+				anchor.y += 0.024
 			sprite.modulate.a = float(page["opacity"]) / 255.0
 			sprite.alpha_scissor_threshold *= sprite.modulate.a
 			sprite.name = "Event%d" % event_id
@@ -4761,11 +5612,24 @@ func apply_static_composites(figures: Dictionary, pack: Dictionary) -> void:
 func event_is_visible(event: Dictionary, cell: Vector2i) -> bool:
 	if layout["space"] != "interior" or not cutout.has(cell):
 		return true
+	if is_event_deck(int(XP.default_page(event).get("tile_id", 0))):
+		return true
 	return layout.get("event_positions", []).any(func(definition: Dictionary) -> bool:
 		return int(definition["id"]) == int(event["id"]))
 
 
+func fit_wall_event(sprite: Sprite3D, step: float) -> void:
+	# Match the vertical compression of the painted courses behind this page.
+	sprite.scale.y = step
+	sprite.position.y = (sprite.position.y + 0.031) * step
+
+
 func fixture_placement(cell: Vector2i, graphic: String) -> Dictionary:
+	if graphic in layout.get("wall_event_graphics", []):
+		var wall := wall_support(cell, layers.size())
+		if wall.has("step") and wall.has("course_top"):
+			return {"position": [cell.x + 0.5, wall["course_top"] - wall["step"], wall["front"] + 0.05],
+				"wall_step": wall["step"]}
 	if not Spatial.has_word(graphic.to_lower(), ["door", "门", "扉"]):
 		return {}
 	for offset in [Vector2i.ZERO, Vector2i.UP]:
@@ -4876,6 +5740,11 @@ func finish_meshes() -> void:
 	# Bind all features before the first material assignment to avoid compiling a transient shader.
 	atlas.bind_pbr([pixel_material, surface, peek_material])
 	ground.emit(self, pixel_material, atlas.size, false)
+	if not panorama_ground.indices.is_empty():
+		# Panorama cutouts apply to the map underlay, not the continuation of painted ground.
+		var slope := surface.duplicate() as ShaderMaterial
+		slope.set_shader_parameter("ground_surface", true)
+		panorama_ground.emit(self, slope, atlas.size, false)
 	surface_materials.append(surface)
 	for batch in [solid, volumes]:
 		if batch.indices.is_empty():
@@ -4891,6 +5760,7 @@ func finish_meshes() -> void:
 		var instance: MeshInstance3D = stamp["batch"].emit(self, surface, atlas.size)
 		if instance != null:
 			instance.position = stamp["pivot"]
+			instance.set_instance_shader_parameter("canopy", true)
 			stamp["instance"] = instance
 	set_process(not foliage_stamps.is_empty())
 	if not shadows.indices.is_empty():
@@ -4929,7 +5799,8 @@ func _process(_delta: float) -> void:
 	if tilt_axis.is_zero_approx():
 		return
 	var turn := atan2(view.x, view.z)
-	var facing := Basis(Vector3.UP, turn * 0.45)
+	# Turn the whole stamp together so a single unbroken face also works in side views.
+	var facing := Basis(Vector3.UP, turn)
 	var canopy := Basis(tilt_axis, -tilt) * facing
 	for stamp: Dictionary in foliage_stamps.values():
 		var instance: MeshInstance3D = stamp.get("instance")

@@ -2,6 +2,7 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 10,
+  "atmosphere": "神界·云端逆光",
   "name": "外 羊毛丛林",
   "space": "exterior",
   "fallback": [

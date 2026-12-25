@@ -33,9 +33,11 @@ const PEEK_PROP_TURN_FACTOR := 0.46
 
 var world: World
 var stream: PortalStream
+var portals := preload("res://portal_light.gd").new()
 var daylight: Daylight
 var walker: Walker
 var camera := Camera3D.new()
+var scene_focus := preload("res://scene_focus.gd").new()
 var lens := CameraAttributesPractical.new()
 var hud: CanvasLayer
 var status: Label
@@ -66,6 +68,8 @@ var opening_check: OpeningCheck
 var live: Dictionary = {}
 var live_epoch := -1
 var live_view_reason := "connecting"
+var last_packet_at := 0
+var bridge_notice: Label
 var force_classic := false
 var current_speed := 1.0
 var failed_map := 0
@@ -287,7 +291,15 @@ func load_map(id: int) -> bool:
 	add_child(daylight)
 	if not prepared:
 		daylight.setup(world, pack, layout)
+	portals.setup(world, daylight, pack, pack_dir, export_dir, bridge == null)
+	daylight.portals = portals
+	if bridge != null:
+		live_actors.portals = portals
 	daylight.set_state(time_state, true)
+	var effects := preload("res://hd2d_fx.gd").new()
+	daylight.add_child(effects)
+	effects.bind(pack.get("material_fx", {}), daylight, walker, live_actors)
+	scene_focus.bind(pack.get("scene_focus", {}), daylight)
 	setup_rooms()
 	shot = pack["camera"].duplicate()
 	shot.merge(layout["camera"], true)
@@ -374,6 +386,11 @@ func _process(delta: float) -> void:
 	advance_camera_peek(delta)
 	if bridge != null:
 		process_live(delta)
+		# Minimized windows still process RGSS, but Godot skips presentation
+		# and frame_post_draw. Keep unattended readbacks alive without swapping
+		# buffers or waking a minimized player's GPU.
+		if capture_mode and not DisplayServer.window_can_draw():
+			RenderingServer.force_draw.call_deferred(false)
 		return
 	if not ready_to_walk:
 		return
@@ -452,6 +469,7 @@ func place_camera(delta := 0.0) -> void:
 		camera.far = maxf(CAMERA_FAR_DISTANCE, distance_value + 20.0)
 		daylight.set_fog_range(distance_value)
 	var depth := (camera.position - focus).dot(camera.basis.z)
+	scene_focus.update(daylight, foot, yaw, pitch, distance_value * tan(deg_to_rad(fov) * 0.5), visible)
 	var clear_context := room_masked and room_partition.has_context and room_view_mode == Rooms.Context.CLEAR
 	lens.dof_blur_near_enabled = not clear_context
 	lens.dof_blur_far_enabled = not clear_context
@@ -464,11 +482,45 @@ func place_camera(delta := 0.0) -> void:
 	var screen := camera.unproject_position(focus)
 	var height := camera.unproject_position(head).distance_to(camera.unproject_position(foot))
 	var reveal := visible and not bool(layout.get("opaque_occlusion", false))
-	world.update_occlusion(screen, depth, clampf(height * 1.15, 36.0, 105.0) if reveal else 0.0)
+	var radius := clampf(height * 1.15, 36.0, 105.0) if reveal else 0.0
+	world.update_occlusion(screen, depth, radius)
+	if daylight.tower != null:
+		daylight.tower.foothills.update_occlusion(screen, depth, radius)
+	if exterior or (not room_masked and not str(map_data.get("panorama_name", "")).is_empty()):
+		if bridge == null:
+			for sprite in walker.event_figures:
+				walker.fade_event(sprite, event_occlusion(sprite, foot, focus) if reveal else 0.0)
+		else:
+			for actor: BridgeActors.Actor in live_actors.events.values():
+				var can_fade: bool = reveal and not actor.flat and not actor.culled and actor.figure.hframes == 4 \
+					and not actor.state.get("through", false) and actor.composite_root == null and actor.composite_members.is_empty()
+				actor.fade_event(event_occlusion(actor.figure, foot, focus) if can_fade else 0.0)
 	# World.update_peek applies the standard peek's partial turn to the batch.
 	var full_facing := maxf(camera_focus_blend, smoothstep(CAMERA_PEEK_LIMIT, CAMERA_PEEK_LIMIT + 2.0, absf(camera_yaw_offset)))
 	var prop_yaw := lerp_angle(peek_yaw * PEEK_PROP_TURN_FACTOR, yaw, full_facing)
 	world.update_peek(prop_yaw / PEEK_PROP_TURN_FACTOR)
+
+
+func event_occlusion(sprite: Sprite3D, foot: Vector3, focus: Vector3) -> float:
+	if not sprite.visible or sprite.texture == null or sprite.no_depth_test:
+		return 0.0
+	var center := sprite.global_position
+	var offset := center - focus
+	if offset.length_squared() >= 16.0:
+		return 0.0
+	# Test camera-side depth on the floor, then overlap in the camera plane.
+	var forward := Vector2(camera.basis.z.x, camera.basis.z.z).normalized()
+	if Vector2(center.x - foot.x, center.z - foot.z).dot(forward) < -0.02:
+		return 0.0
+	var half_size := sprite.get_item_rect().size * sprite.pixel_size * 0.5
+	# Multi-cell vehicles and set pieces need their full silhouette.
+	if half_size.x > 1.0 or half_size.y > 1.25:
+		return 0.0
+	var dx := absf(offset.dot(camera.basis.x))
+	var dy := absf(offset.dot(camera.basis.y))
+	var top := half_size.y * camera.basis.y.y
+	return 0.72 * (1.0 - smoothstep(0.12, half_size.x + 0.1, dx)) \
+		* (1.0 - smoothstep(top * 0.6, top + 0.2, dy))
 
 
 func update_room_visibility() -> void:
@@ -510,6 +562,7 @@ func update_room_visibility() -> void:
 			world.glints.hints[id]["star"].hide()
 	for item in daylight.local_lights:
 		mask_room_light(item, peek)
+	portals.mask_rooms(room_partition, room_masked, peek)
 
 
 func mask_room_light(item: Dictionary, peek: Dictionary) -> void:
@@ -650,7 +703,7 @@ func start_live(port: int, verify: bool, verify_menu: bool) -> void:
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	if not capture_mode:
 		get_window().min_size = Vector2i(640, 480)
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED if capture_mode else DisplayServer.VSYNC_ENABLED)
 	Engine.max_fps = 0
 	get_window().title = "囧魂"
 	stream = PortalStream.new()
@@ -669,6 +722,19 @@ func start_live(port: int, verify: bool, verify_menu: bool) -> void:
 	overlay = BridgeOverlay.new()
 	add_child(overlay)
 	overlay.setup(game_dir)
+	# Keep a stalled bridge visible even above the transfer curtain and warp UI.
+	var notices := CanvasLayer.new()
+	notices.layer = 31
+	add_child(notices)
+	bridge_notice = Label.new()
+	overlay.label_style(bridge_notice, 20, BridgeOverlay.INK)
+	bridge_notice.add_theme_stylebox_override("normal", overlay.speed_badge.get_theme_stylebox("panel"))
+	bridge_notice.hide()
+	notices.add_child(bridge_notice)
+	bridge_notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	bridge_notice.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bridge_notice.position.y = 24
+	last_packet_at = Time.get_ticks_msec()
 	battle_ui = BattleUI.new()
 	add_child(battle_ui)
 	battle_ui.setup(game_dir, export_dir, overlay.font)
@@ -682,9 +748,10 @@ func process_live(delta: float) -> void:
 	var pending_id := int(live.get("map_id", 0))
 	var hint := int(live.get("nearby_map", 0))
 	if pending_id != map_id:
-		hint = pending_id if live.has("player") and not is_classic_map(pending_id) else 0
+		hint = pending_id if live.has("player") and live.get("classic") != "map" and not is_classic_map(pending_id) else 0
 	stream.poll(hint, time_state, live.get("player", {}))
 	for packet in bridge.poll():
+		last_packet_at = Time.get_ticks_msec()
 		var metadata: Dictionary = packet["state"]
 		if warp_check != null:
 			warp_check.observe(metadata)
@@ -729,6 +796,11 @@ func process_live(delta: float) -> void:
 				var received := overlay.enqueue_toasts(metadata.get("toasts", []))
 				if received > 0:
 					bridge.send("toast_ack", {"id": received})
+	var silence := Time.get_ticks_msec() - last_packet_at
+	bridge_notice.visible = silence >= 5000
+	if bridge_notice.visible:
+		bridge_notice.text = ("原版游戏已 %d 秒未响应，正在等待恢复…" % floori(silence / 1000.0)
+			if bridge.connected else "与原版游戏的连接已中断，正在重新连接…")
 	var reason: Variant = live.get("classic")
 	if not bridge.connected:
 		curtain_pending = false
@@ -787,7 +859,7 @@ func process_live(delta: float) -> void:
 
 
 func hd_map_view(metadata: Dictionary) -> bool:
-	return (not force_classic and metadata.get("scene") == "Scene_Map" and metadata.get("classic") != "bridge"
+	return (not force_classic and metadata.get("scene") == "Scene_Map" and metadata.get("classic") not in ["bridge", "map"]
 		and not is_classic_map(int(metadata.get("map_id", 0))))
 
 
@@ -805,7 +877,7 @@ func apply_live(metadata: Dictionary) -> void:
 	var id := int(metadata["map_id"])
 	if failed_map != id:
 		failed_map = 0
-	if is_classic_map(id):
+	if is_classic_map(id) or metadata.get("classic") == "map":
 		bridge.report_rendered_map(0)
 		return
 	var changed_map := map_id != id
@@ -887,6 +959,7 @@ func compose_live(delta: float) -> void:
 func setup_warp_ui(font: Font) -> void:
 	setup_room_view_control()
 	var entries: Array = XP.read_json(export_dir.path_join("maps_index.json"), true).get("maps", [])
+	portals.index_maps(entries)
 	if bridge == null or entries.is_empty():
 		var by_id := {}
 		for entry: Dictionary in entries:

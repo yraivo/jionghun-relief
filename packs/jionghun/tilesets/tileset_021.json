@@ -2,6 +2,7 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 21,
+  "atmosphere": "江户·朱砂灯火",
   "name": "外 江户港口",
   "space": "exterior",
   "fallback": [

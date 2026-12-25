@@ -28,6 +28,7 @@ class Actor extends Node3D:
 	var material_state := ""
 	var billboard := false
 	var bed_pose := false
+	var flat := false
 	var aerial_pose: Dictionary = {}
 	var composite_root: Actor
 	var composite_members: Array[Actor] = []
@@ -64,18 +65,24 @@ class Actor extends Node3D:
 		state = next
 		bed_pose = not pose.is_empty()
 		var graphic: String = state["character_name"]
+		var tile := int(state["tile_id"])
+		var deck := state.has("page_index") and stage.is_event_deck(tile)
 		var fixed := false
 		var mounted := false
+		var wall_step := 0.0
 		if composite_root == null:
 			var foot := Vector2(state["grid_x"], state["grid_y"]) + Vector2(0.5, 0.5)
 			var grounded := stage.actor_surface_point(foot) + Vector3.UP * 0.024
+			if deck:
+				grounded.y = stage.event_deck_height(Vector2i(foot.floor()))
 			var placement := layout
 			if placement.is_empty() and foot == Vector2(base_cell) + Vector2(0.5, 0.5):
 				placement = stage.fixture_placement(base_cell, graphic)
 			fixed = placement.has("position") and foot == Vector2(base_cell) + Vector2(0.5, 0.5)
 			if fixed:
 				grounded = XP.vec3(placement["position"])
-				mounted = absf(grounded.y - stage.ground_height(foot)) > 0.2
+				wall_step = float(placement.get("wall_step", 0.0))
+				mounted = wall_step > 0.0 or absf(grounded.y - stage.ground_height(foot)) > 0.2
 			if Walker.is_karin(stage):
 				on_wall = Walker.on_tower_wall(foot)
 				grounded = Walker.tower_actor_point(grounded)
@@ -87,19 +94,24 @@ class Actor extends Node3D:
 			initialized = true
 		else:
 			align_to_root()
-		var tile := int(state["tile_id"])
 		prepare_skin(stage, graphic, tile, int(state["character_hue"]))
-		var top := bool(state["always_on_top"])
+		var was_flat := flat
+		flat = deck or (state.has("page_index") and tile < XP.TILESET_START and composite_root == null and stage.is_ground_event(graphic))
+		if was_flat and not flat and not culled:
+			figure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		var top := bool(state["always_on_top"]) and not flat
 		var lift := 0.0
 		if not aerial_pose.is_empty() and state.get("page_index") == aerial_pose["page_index"] \
 				and graphic == aerial_pose["character_name"] and state.get("through", false):
 			lift = float(aerial_pose["height"])
 		var opacity := float(state["opacity"]) / 255.0
 		figure.visible = figure.texture != null and opacity > 0.0 and not state["transparent"]
+		if tile >= XP.TILESET_START and stage.rules_by_id.get(tile, {}).get("projection") == "void":
+			figure.visible = false
 		if state.has("page_index") and state["page_index"] == null:
 			figure.visible = false
 		var grid_cell := Vector2i(roundi(float(state["grid_x"])), roundi(float(state["grid_y"])))
-		if state.has("page_index") and stage.layout["space"] == "interior" and stage.cutout.has(grid_cell) and not fixed:
+		if state.has("page_index") and stage.layout["space"] == "interior" and stage.cutout.has(grid_cell) and not fixed and not deck:
 			figure.visible = false
 		figure.modulate.a = opacity
 		figure.no_depth_test = top
@@ -109,9 +121,10 @@ class Actor extends Node3D:
 		billboard = not composite_members.is_empty() or (not on_wall and not fixed and tile < XP.TILESET_START)
 		if composite_root != null:
 			billboard = composite_root.billboard
-		if bed_pose:
+		if bed_pose or flat:
 			billboard = false
-		var mode := "top" if top else ("opaque" if opacity >= 1.0 else "translucent")
+		# Opaque spans must write depth or the lens focuses on the panorama through them.
+		var mode := "top" if top else ("opaque" if opacity >= 1.0 and (deck or not flat) else "translucent")
 		var appearance := "%s/%s/%s" % [skin, billboard, mode]
 		if material_state != appearance and figure.texture != null:
 			XP.set_actor_material(figure, billboard, mode)
@@ -120,9 +133,15 @@ class Actor extends Node3D:
 		figure.pixel_size = pixel_size
 		if figure.texture != null:
 			XP.place_actor_figure(figure, Vector3.ZERO, pixel_size, pixels)
+			if wall_step > 0.0:
+				stage.fit_wall_event(figure, wall_step)
+			else:
+				figure.scale.y = 1.0
 			figure.position.y += lift
 			figure.rotation.x = deg_to_rad(float(pose.get("pitch", 0.0)))
-			if bed_pose:
+			if flat:
+				stage.place_ground_event(figure)
+			elif bed_pose:
 				figure.position = XP.vec3(pose["offset"])
 			figure.material_override.render_priority = figure.render_priority
 			if figure.hframes == 4:
@@ -130,7 +149,7 @@ class Actor extends Node3D:
 				figure.frame_coords = Vector2i(clampi(int(state["pattern"]), 0, 3), row)
 
 		var ground_character := figure.visible and not top and not bed_pose and not graphic.is_empty() and tile < XP.TILESET_START
-		if mounted or lift > 0.0 or composite_root != null:
+		if flat or mounted or lift > 0.0 or composite_root != null:
 			ground_character = false
 		if ground_character and contact == null:
 			contact = Walker.contact_shadow()
@@ -139,6 +158,18 @@ class Actor extends Node3D:
 			contact.visible = ground_character
 		update_contact(start_jump)
 
+	func fade_event(fade: float) -> void:
+		if state.is_empty() or figure.texture == null or flat or figure.no_depth_test:
+			return
+		var alpha := float(state["opacity"]) / 255.0 * (1.0 - fade)
+		if not is_equal_approx(figure.modulate.a, alpha):
+			var mode := "translucent" if alpha < 1.0 else "opaque"
+			var appearance := "%s/%s/%s" % [skin, billboard, mode]
+			if material_state != appearance:
+				XP.set_actor_material(figure, billboard, mode)
+				material_state = appearance
+			figure.modulate.a = alpha
+
 	func align_to_root() -> void:
 		position = composite_root.position
 		if culled != composite_root.culled:
@@ -146,7 +177,7 @@ class Actor extends Node3D:
 
 	func set_distance_culled(value: bool) -> void:
 		culled = value
-		figure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if culled else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		figure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if culled or flat else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 
 	func update_contact(height: float) -> void:
 		current_jump = height
@@ -201,6 +232,8 @@ var stage: World
 var player: Actor
 var events: Dictionary = {}
 var event_states: Dictionary = {}
+const PortalLight = preload("res://portal_light.gd")
+var portals: PortalLight
 var complete_events: Array = []
 var moving: Dictionary = {}
 var cull_after := 0.0
@@ -293,6 +326,8 @@ func apply(snapshot: Dictionary, snap: bool) -> void:
 	# Other consumers (including the navigation verifier) still see a complete snapshot.
 	if full or not changed.is_empty() or not removed.is_empty():
 		complete_events = event_states.values()
+	if portals != null and not portals.gates.is_empty():
+		portals.sync(event_states, dirty, full or not removed.is_empty(), snapshot.get("debug", {}).get("free_roam", false))
 	snapshot["events"] = complete_events
 
 

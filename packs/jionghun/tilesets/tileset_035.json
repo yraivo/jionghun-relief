@@ -2,8 +2,11 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 35,
+  "atmosphere": "怪界·猩红斜阳",
   "name": "外 江户废墟",
   "space": "exterior",
+  "south_grass_ids": [384],
+  "edge_details": [[1, 0], [2, 0], [3, 0], [2, 1], [3, 1], [7, 1]],
   "fallback": [
     {"priority_min": 1, "passage_any": 15, "class": "panel"},
     {"priority_min": 1, "class": "billboard"},

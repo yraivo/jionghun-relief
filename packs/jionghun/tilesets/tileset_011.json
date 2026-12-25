@@ -2,6 +2,7 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 11,
+  "atmosphere": "木室·斜窗暖木",
   "name": "0-桃源教堂",
   "space": "interior",
   "fallback": [

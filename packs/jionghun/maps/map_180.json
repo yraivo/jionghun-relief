@@ -3,6 +3,9 @@
   "schema_version": 1,
   "map_id": 180,
   "tileset_id": 37,
+  "event_positions": [
+    {"id": 19, "position": [25.5, 16.95, 11.5], "scale": 0.59}
+  ],
   "lights": [{
     "name": "雪地营火", "cell": [21,61,0], "event_id": 37, "event_graphic": "185-Light04",
     "event_direction": 2, "kind": "omni", "position": [21.5,9.04,61.63],

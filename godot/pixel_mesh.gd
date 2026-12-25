@@ -178,6 +178,7 @@ class Atlas:
 
 
 class Batch:
+	const CORNERS := [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var tangents := PackedFloat32Array()
@@ -199,41 +200,66 @@ class Batch:
 		if surface_profile and profile.y <= 0.0:
 			profile = Vector3(origin.y + minf(0.0, across.y) + minf(0.0, down.y),
 				maxf(0.001, absf(across.y) + absf(down.y)), 0.0)
-		for corner in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
-			var point: Vector3 = origin + across * corner.x + down * corner.y + Vector3.UP * far_lift * corner.x * corner.y
-			var horizontal: Vector3 = across + Vector3.UP * far_lift * corner.y
-			var vertical: Vector3 = down + Vector3.UP * far_lift * corner.x
-			var normal := vertical.cross(horizontal).normalized()
-			if normal.is_zero_approx():
-				normal = (down + Vector3.UP * far_lift).cross(across).normalized()
-			var tangent := horizontal.normalized()
+		# A planar quad has one basis. Only the raised far corner requires
+		# per-vertex derivatives. Preserve the original vertex and UV order.
+		# Add the zero displacement even on flat faces to keep the sign of
+		# zero in the packed normals and tangents identical to the lifted path.
+		var lift := Vector3.UP * far_lift
+		var horizontal := across + lift
+		var normal := (down + lift).cross(horizontal).normalized()
+		var tangent := horizontal.normalized()
+		var same_uv := neutral == region
+		for corner: Vector2 in CORNERS:
+			var point := origin + across * corner.x + down * corner.y + lift * corner.x * corner.y
+			if far_lift != 0.0:
+				horizontal = across + lift * corner.y
+				var vertical := down + lift * corner.x
+				normal = vertical.cross(horizontal).normalized()
+				if normal.is_zero_approx():
+					normal = (down + Vector3.UP * far_lift).cross(across).normalized()
+				tangent = horizontal.normalized()
 			vertices.append(point)
 			normals.append(normal)
-			tangents.append_array(PackedFloat32Array([tangent.x, tangent.y, tangent.z, -1.0]))
+			tangents.append(tangent.x)
+			tangents.append(tangent.y)
+			tangents.append(tangent.z)
+			tangents.append(-1.0)
 			colors.append(color)
-			coords.append(sample(region, corner))
+			var uv := sample(region, corner)
+			coords.append(uv)
 			if surface_profile:
 				var height := clampf((point.y - profile.x) / profile.y, 0.0, 1.0)
 				alternate.append(Vector2(height, profile.z * height * height))
 			else:
-				alternate.append(sample(neutral, corner))
-		indices.append_array(PackedInt32Array([start, start + 1, start + 2, start + 2, start + 1, start + 3]))
+				alternate.append(uv if same_uv else sample(neutral, corner))
+		quad_indices(start)
+
+	func quad_indices(start: int) -> void:
+		indices.append(start)
+		indices.append(start + 1)
+		indices.append(start + 2)
+		indices.append(start + 2)
+		indices.append(start + 1)
+		indices.append(start + 3)
 
 	func peek_quad(origin: Vector3, width: float, height: float, region: Rect2, profile: Vector3) -> void:
 		var start := vertices.size()
 		var across := Vector3.RIGHT * width
 		var down := Vector3.DOWN * height
-		for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
+		for corner: Vector2 in CORNERS:
 			var point: Vector3 = origin + across * corner.x + down * corner.y
 			var dx: float = (corner.x - 0.5) * width
 			vertices.append(point)
 			normals.append(Vector3.BACK)
-			tangents.append_array(PackedFloat32Array([1.0, 0.0, 0.0, -1.0]))
+			tangents.append(1.0)
+			tangents.append(0.0)
+			tangents.append(0.0)
+			tangents.append(-1.0)
 			colors.append(Color(1.0, 1.0, 1.0, clampf(0.5 + dx * 0.25, 0.0, 1.0)))
 			coords.append(sample(region, corner))
 			var h := clampf((point.y - profile.x) / maxf(0.001, profile.y), 0.0, 1.0)
 			alternate.append(Vector2(h, profile.z * h * h))
-		indices.append_array(PackedInt32Array([start, start + 1, start + 2, start + 2, start + 1, start + 3]))
+		quad_indices(start)
 
 	func triangle(a: Vector3, b: Vector3, c: Vector3, region: Rect2, color: Color) -> void:
 		var start := vertices.size()

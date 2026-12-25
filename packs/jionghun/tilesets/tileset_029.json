@@ -2,6 +2,7 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 29,
+  "atmosphere": "神界·云端逆光",
   "name": "外 神界",
   "space": "exterior",
   "fallback": [

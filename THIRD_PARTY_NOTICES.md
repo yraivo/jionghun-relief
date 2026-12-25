@@ -4,9 +4,9 @@
 
 ## 发行附件
 
-普通玩家只需下载 `-win64.zip`。如果想核对源码，发布页还提供两份压缩包。
+普通玩家只需下载 `-win64.zip`。想核对源码时，发布页上还有这两份。
 
-- `-source.zip` 是补丁源码，对应的提交号见玩家包里的 `app/build.json`。
+- `Source code (zip)` 是 GitHub 按版本标签自动打包的补丁源码，对应的提交号见玩家包里的 `app/build.json`。
 - `-win64-runtime-sources.zip` 收录 mkxp-z、Ruby 和运行时依赖的上游源码与构建脚本。运行时文件的哈希和来源见 `app/Runtime/SOURCES.txt`，上游归档及 SHA-256 见 `app/licenses/dependencies.json`。
 
 ## 组件与许可

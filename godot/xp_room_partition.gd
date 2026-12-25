@@ -20,6 +20,7 @@ var tuning: Dictionary
 
 var _painted: Dictionary
 var _walls: Dictionary
+var _visible_rooms := {}
 var _walk := {}
 var _furniture := {}
 var _passage: Array
@@ -63,6 +64,8 @@ func setup(stage: World, options: Dictionary) -> void:
 	for coords: Array in options.get("floor_cells", []):
 		walls.erase(XP.grid(coords))
 	build(stage.map, painted, walls, options)
+	if not has_context and rooms.size() > 1:
+		link_open_rooms()
 
 
 func build(data: Dictionary, painted: Dictionary, walls: Dictionary, options: Dictionary = {}) -> void:
@@ -153,6 +156,45 @@ func build(data: Dictionary, painted: Dictionary, walls: Dictionary, options: Di
 			_peek_cells.merge(nearby)
 		portals.append(gate)
 		has_context = has_context or gate.get("context", false)
+
+
+# A short neck is useful for camera framing, but need not be a closed door.
+# Keep a continuous painted set together, including inaccessible ledges
+# sharing the same walls. Where doors exist, only link reciprocal passages
+# (including traversable sill pixels) and stop at the door itself.
+func link_open_rooms() -> void:
+	var seen := {}
+	for gate in portals:
+		if gate.has("context") or gate["door_event"] != 0:
+			for cell: Vector2i in gate["cells"]:
+				seen[cell] = true
+	var doors := not seen.is_empty()
+	for start: Vector2i in _walk:
+		if seen.has(start):
+			continue
+		var queue: Array[Vector2i] = [start]
+		seen[start] = true
+		var linked := {}
+		var cursor := 0
+		while cursor < queue.size():
+			var cell := queue[cursor]
+			cursor += 1
+			if floor_rooms.has(cell):
+				var id: int = floor_rooms[cell]
+				if not linked.has(id):
+					linked[id] = true
+					linked.merge(_visible_rooms.get(id, {}))
+			for direction in SIDES.size():
+				var next: Vector2i = cell + SIDES[direction]
+				if not seen.has(next) and _painted.has(next) and (not doors or reciprocal(cell, next, direction)):
+					seen[next] = true
+					queue.append(next)
+		for id in linked:
+			_visible_rooms[id] = linked
+
+
+func room_visible(id: int) -> bool:
+	return id == active_room or _visible_rooms.get(active_room, {}).has(id)
 
 
 static func reading_order(a: Vector2i, b: Vector2i) -> bool:
@@ -519,7 +561,7 @@ func update_peek(point: Vector2, event_states: Dictionary, context := Context.SO
 
 
 func visibility(cell: Vector2i, masked: bool, peek: Dictionary = {}) -> float:
-	if not masked or owners.get(cell, []).has(active_room):
+	if not masked or owners.get(cell, []).any(room_visible):
 		return 1.0
 	return float(peek.get(cell, 0.0))
 
@@ -562,6 +604,11 @@ func bind_geometry(stage: World, emitters: Array[Dictionary]) -> void:
 	if _bound_geometry:
 		return
 	_bound_geometry = true
+	# Keep the original cave mesh when every camera region shares one
+	# visible area. Sloping wall and rim faces can straddle the grid edge.
+	if stage.is_cave_style() and not has_context \
+			and (rooms.size() == 1 or _visible_rooms.get(1, {}).size() == rooms.size()):
+		return
 	var excluded := {}
 	for item in emitters:
 		excluded[item["emitter"]] = true
@@ -666,7 +713,7 @@ static func subset_surface(source: Array, indices: PackedInt32Array, vertex_coun
 func region_weight(region: Variant, masked: bool, peek: Dictionary) -> float:
 	if region is Vector2i:
 		return visibility(region, masked, peek)
-	return 1.0 if not masked or region == active_room else 0.0
+	return 1.0 if not masked or room_visible(region) else 0.0
 
 
 func apply_geometry_mask(masked: bool, peek: Dictionary, soft := false) -> void:

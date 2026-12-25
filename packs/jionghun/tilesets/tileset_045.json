@@ -2,6 +2,7 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 45,
+  "atmosphere": "冰洞·晶壁反照",
   "name": "洞 创界山山洞",
   "space": "interior",
   "fallback": [

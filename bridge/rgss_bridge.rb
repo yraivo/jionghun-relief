@@ -231,7 +231,9 @@ module RGSSBridge
     end
 
     def fields(object, keys)
-      keys.to_h { |key| [key, object.public_send(key)] }
+      result = {}
+      keys.each { |key| result[key] = object.public_send(key) }
+      result
     end
 
     def rgba(value, fourth)
@@ -465,7 +467,8 @@ module RGSSBridge
     def event_updates(events, epoch, rendered_map)
       # The client may have missed the first packet while its map was exporting.
       # Its render acknowledgement establishes a fresh baseline, as does reconnect.
-      generation = [epoch, rendered_map]
+      # Input polling can replace the peer entirely between two frames.
+      generation = [epoch, rendered_map, @channel.connection_id]
       full = generation != @event_generation
       @event_generation = generation
       @event_signatures = {} if full
@@ -476,15 +479,24 @@ module RGSSBridge
         removed << id if missing
         missing
       end
+      # Compare in one scratch buffer. Only a changed event keeps the buffer,
+      # and its previous snapshot can then serve as scratch for the next event.
+      signature = []
       events.each do |id, event|
-        signature = ACTOR_FIELDS.map { |key| event.public_send(key) }
-        signature.push(event.instance_variable_get(:@jump_peak), event.instance_variable_get(:@jump_count),
+        previous = @event_signatures[id]
+        signature.clear
+        # Keep the public getters in ACTOR_FIELDS order, including character_name.
+        signature.push(event.x, event.y, event.real_x, event.real_y, event.direction, event.pattern,
+                       event.tile_id, event.character_name, event.character_hue, event.opacity,
+                       event.blend_type, event.through, event.transparent,
+                       event.instance_variable_get(:@jump_peak), event.instance_variable_get(:@jump_count),
                        event.instance_variable_get(:@always_on_top), event.instance_variable_get(:@page)&.object_id)
-        next if @event_signatures[id] == signature
+        next if previous == signature
 
         # Scripts may mutate the character_name String without replacing it.
         signature[CHARACTER_NAME_FIELD] = signature[CHARACTER_NAME_FIELD].dup
         @event_signatures[id] = signature
+        signature = previous || []
         changes << character_state(event).merge(id: id, page_index: page_index(event))
       end
       update = { events: changes, events_full: full }
@@ -551,14 +563,32 @@ module RGSSBridge
     end
 
     def request_map(map_id, explicit: false)
-      return if !map_id.positive? || (!explicit && @requested_map == map_id)
+      return unless map_id.positive?
 
-      File.open(@map_requests, "ab") { |file| file.puts(map_id) }
+      if !explicit && @requested_map == map_id
+        return if @channel.rendered_map == map_id || @export_failed == map_id || @classic_maps.include?(map_id)
+        return unless File.file?(@export_error)
+
+        @export_failures += 1
+        if @export_failures >= 3
+          @export_failed = map_id
+          return
+        end
+      else
+        @export_failures = 0
+        @export_failed = nil
+      end
+      # Only a completed, failed export triggers a retry. A slow worker
+      # never causes a switch to classic, and old failures expire on entry.
+      File.open(@map_requests, "ab") do |file|
+        file.puts(map_id)
+        @export_error = "#{@map_requests}.#{file.pos}.failed"
+      end
       @requested_map = map_id
     end
 
     def hd_map_scene?(scene, map_id)
-      scene == "Scene_Map" && !@classic_fallback && !@channel.classic && !@classic_maps.include?(map_id)
+      scene == "Scene_Map" && !@classic_fallback && !@channel.classic && @export_failed != map_id && !@classic_maps.include?(map_id)
     end
 
     def hd_map?(map_id)
@@ -582,7 +612,7 @@ module RGSSBridge
       return "transition" if @frozen_frame
       return nil if native_menu?(scene)
       return "scene" unless scene == "Scene_Map"
-      return "map" if @classic_maps.include?(map_id)
+      return "map" if @classic_maps.include?(map_id) || @export_failed == map_id
 
       "manual"
     end

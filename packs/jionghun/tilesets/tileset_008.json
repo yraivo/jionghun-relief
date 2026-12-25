@@ -2,8 +2,10 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 8,
+  "atmosphere": "海岸·盐白日光",
   "name": "外 小白岛",
   "space": "exterior",
+  "cutout_shadow_color": "#635c73",
   "fallback": [
     {
       "priority_min": 1,
@@ -26,20 +28,7 @@
     {
       "slot": 1,
       "name": "023-Sa_Undulation01",
-      "class": "mass",
-      "projection": "terrain",
-      "height": 0.6,
-      "color": "#9a8a79",
-      "side": {
-        "slot": 1,
-        "shape": 28,
-        "pixels": [
-          0,
-          0,
-          32,
-          32
-        ]
-      }
+      "class": "ground"
     },
     {
       "slot": 2,
@@ -79,12 +68,6 @@
           5,
           8,
           3,
-          2
-        ],
-        [
-          2,
-          11,
-          2,
           2
         ]
       ],
@@ -144,18 +127,6 @@
         [
           1,
           15
-        ],
-        [
-          3,
-          27
-        ],
-        [
-          3,
-          28
-        ],
-        [
-          3,
-          29
         ]
       ]
     },
@@ -232,6 +203,7 @@
     },
     {
       "name": "白沙岛砂岩崖壁与洞口",
+      "clean_shadow": true,
       "class": "wall",
       "projection": "cliff_face",
       "side_tile": [
@@ -394,6 +366,15 @@
       ]
     },
     {
+      "name": "白沙台地通道",
+      "class": "ground",
+      "projection": "stairs",
+      "side_tile": [0, 0],
+      "height": 1.24,
+      "coords": [[3, 10], [4, 10]],
+      "rects": [[2, 11, 2, 2]]
+    },
+    {
       "name": "砂岩台阶",
       "class": "ground",
       "projection": "stairs",
@@ -402,36 +383,15 @@
         9
       ],
       "height": 0.55,
-      "coords": [
-        [
-          5,
-          14
-        ],
-        [
-          6,
-          14
-        ],
-        [
-          7,
-          14
-        ],
-        [
-          6,
-          16
-        ],
-        [
-          7,
-          16
-        ]
-      ]
+      "rects": [[5, 14, 3, 3]]
     },
     {"name": "白沙台地斜缘", "class": "ground", "projection": "overlay",
       "coords": [
         [3, 14], [4, 14],
         [3, 15], [4, 15],
-        [0, 16], [1, 16], [3, 16], [4, 16]
+        [0, 16], [1, 16], [3, 16], [4, 16], [5, 17], [6, 17], [7, 17]
       ]
     },
-    {"name": "地表半透明阴影", "class": "baked_shadow", "projection": "overlay", "coords": [[4, 1]]}
+    {"name": "地表半透明阴影", "class": "baked_shadow", "projection": "overlay", "coords": [[4, 1], [3, 27], [3, 28], [3, 29]]}
   ]
 }

@@ -4,34 +4,24 @@ signal travel_requested(map_id: int)
 signal debug_changed(key: String, enabled: bool, req_seq: int)
 signal close_requested
 
-const DESIGN := Vector2(1160, 640)
-const SEARCH := Rect2(645, 34, 482, 48)
-const TABLE_BOTTOM := 539.0
-const ROW_HEIGHT := 36
-const LANDMARK_COLUMNS := 5
+const UI = preload("res://hd2d_ui.gd")
+const SEARCH := Rect2(28, 68, 660, 40)
+const ROW_HEIGHT := 28
 const LANDMARK_BUTTONS := 10
-const INK := Color("#f7e9d2")
-const GOLD := Color("#e8bf81")
-const MUTED := Color("#bda992")
-const LINE := Color("#a27c524f")
-const DARK := Color("#201711ed")
-const TRAVEL := Rect2(33, 574, 254, 38)
-const NOCLIP := Rect2(299, 574, 258, 38)
-const ROAM := Rect2(569, 574, 323, 38)
-const CLOSE := Rect2(904, 574, 223, 38)
 
-var font: Font
+var ui: UI
+var actions: Array[Rect2] = []
+var hover_point := Vector2.INF
 var search := LineEdit.new()
 var maps: Array = []
 var by_id: Dictionary = {}
 var landmarks: Dictionary = {}
 var landmark_ids: Array = []
-var table: Rect2
-var page_size: int
+var page_size := 18
+var table := Rect2(24, 144, 696, page_size * ROW_HEIGHT)
 var results: Array = []
 var selected := 0
 var first := 0
-var hovered := -1
 var current := 0
 var offline := false
 var states := {"noclip": false, "free_roam": false}
@@ -42,10 +32,11 @@ var pending := {}
 var message := ""
 var stick_direction := 0
 var repeat_at := 0
+var unfocused := false
 
 
 func setup(face: Font, catalog: Array, preview: bool, pack_landmarks: Dictionary) -> void:
-	font = face
+	ui = UI.new(self, face)
 	offline = preview
 	maps = catalog
 	for entry: Dictionary in maps:
@@ -54,48 +45,47 @@ func setup(face: Font, catalog: Array, preview: bool, pack_landmarks: Dictionary
 		landmarks[int(id)] = pack_landmarks[id]
 	landmark_ids = landmarks.keys()
 	landmark_ids.sort()
-	# The panel fits two rows of shortcuts. Search still covers every landmark.
+	# Search still covers every landmark outside the shortcut column.
 	landmark_ids = landmark_ids.slice(0, LANDMARK_BUTTONS)
-	var landmark_rows := ceili(landmark_ids.size() / float(LANDMARK_COLUMNS))
-	var table_top := 143.0 if landmark_rows == 0 else 177.0 + landmark_rows * 37.0
-	page_size = floori((TABLE_BOTTOM - table_top) / ROW_HEIGHT)
-	table = Rect2(33, table_top, 1094, page_size * ROW_HEIGHT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	size = DESIGN
+	size = UI.DESIGN
 	search.position = SEARCH.position
 	search.size = SEARCH.size
-	search.placeholder_text = "搜索地图"
+	search.placeholder_text = "搜索地图名称、首字母或编号"
 	search.clear_button_enabled = true
-	search.add_theme_font_override("font", font)
+	search.set_oversampling_with_scale(CanvasItem.OVERSAMPLING_WITH_SCALE_ENABLED)
+	search.add_theme_font_override("font", ui.body)
 	search.add_theme_font_size_override("font_size", 19)
-	search.add_theme_color_override("font_color", INK)
-	search.add_theme_color_override("font_placeholder_color", MUTED)
-	search.add_theme_color_override("caret_color", GOLD)
-	search.add_theme_stylebox_override("normal", box(Color("#130f0bec"), LINE, 6))
-	search.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, Color("#bc905f"), 6))
+	search.add_theme_color_override("font_color", UI.INK)
+	search.add_theme_color_override("font_placeholder_color", UI.MUTED)
+	search.add_theme_color_override("caret_color", UI.INK)
+	search.add_theme_color_override("selection_color", UI.BLUE)
+	var entry_style := StyleBoxFlat.new()
+	entry_style.bg_color = Color(0, 0, 0, 0.45)
+	entry_style.content_margin_left = 12
+	entry_style.content_margin_right = 12
+	search.add_theme_stylebox_override("normal", entry_style)
+	search.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	add_child(search)
 	search.text_changed.connect(filter_maps)
+	get_window().focus_exited.connect(set_window_focus.bind(false))
+	get_window().focus_entered.connect(set_window_focus.bind(true))
 	get_viewport().size_changed.connect(fit_window)
 	fit_window()
 	hide()
 
 
-static func box(fill: Color, stroke: Color, radius: int) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = fill
-	style.border_color = stroke
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(radius)
-	style.content_margin_left = 14
-	style.content_margin_right = 12
-	return style
-
-
 func fit_window() -> void:
 	var window := get_viewport_rect().size
-	var fit := minf(window.x / 1280.0, window.y / 720.0)
+	var fit := minf(window.x / UI.DESIGN.x, window.y / UI.DESIGN.y)
 	scale = Vector2.ONE * fit
-	position = (window - DESIGN * fit) * 0.5
+	position = (window - UI.DESIGN * fit) * 0.5
+	queue_redraw()
+
+
+func _input(event: InputEvent) -> void:
+	# Capture the device used to open F6, even when the panel was hidden.
+	ui.observe(event)
 
 
 func open(map_id: int) -> void:
@@ -113,8 +103,21 @@ func open(map_id: int) -> void:
 
 func dismiss() -> void:
 	search.release_focus()
-	stick_direction = 0
+	reset_stick()
+	ui.cursors.clear()
+	hover_point = Vector2.INF
 	hide()
+
+
+func reset_stick() -> void:
+	stick_direction = 0
+	repeat_at = 0
+
+
+func set_window_focus(focused: bool) -> void:
+	unfocused = not focused
+	# A release while another window is focused may never reach this panel.
+	reset_stick()
 
 
 func sync_debug(values: Dictionary) -> void:
@@ -170,7 +173,6 @@ func filter_maps(value: String) -> void:
 			results.push_front(results.pop_at(exact))
 	selected = 0
 	first = 0
-	hovered = -1
 	message = ""
 	queue_redraw()
 
@@ -225,11 +227,12 @@ func remember_debug(key: String, enabled: bool) -> int:
 
 
 func landmark_rect(index: int) -> Rect2:
-	return Rect2(33 + (index % LANDMARK_COLUMNS) * 221, 113 + floori(index / float(LANDMARK_COLUMNS)) * 37, 210, 31)
+	return Rect2(960, 176 + index * 36, 320, 36)
 
 
 # Return false for native text editing and search field mouse interaction.
 func route(event: InputEvent) -> bool:
+	ui.observe(event)
 	if event is InputEventKey:
 		var key: int = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
 		# The OS can lose its focused window between a key and its release.
@@ -263,7 +266,7 @@ func route(event: InputEvent) -> bool:
 				JOY_BUTTON_DPAD_RIGHT: select_row(selected + page_size)
 		return true
 	if event is InputEventJoypadMotion:
-		if event.axis == JOY_AXIS_LEFT_Y:
+		if not unfocused and event.axis == JOY_AXIS_LEFT_Y:
 			var direction := int(signf(event.axis_value)) if absf(event.axis_value) > 0.45 else 0
 			if direction != stick_direction:
 				stick_direction = direction
@@ -275,7 +278,7 @@ func route(event: InputEvent) -> bool:
 		var point: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
 		var row := first + floori((point.y - table.position.y) / ROW_HEIGHT) if table.has_point(point) else -1
 		if event is InputEventMouseMotion:
-			hovered = row
+			hover_point = point
 			queue_redraw()
 		if SEARCH.has_point(point):
 			return false
@@ -288,14 +291,15 @@ func route(event: InputEvent) -> bool:
 						select_row(row)
 						if event.double_click:
 							travel_selected()
-					elif TRAVEL.has_point(point):
-						travel_selected()
-					elif NOCLIP.has_point(point):
-						toggle_debug("noclip")
-					elif ROAM.has_point(point):
-						toggle_debug("free_roam")
-					elif CLOSE.has_point(point):
-						close_requested.emit()
+					elif point.y >= 668:
+						for i in actions.size():
+							if actions[i].has_point(point):
+								match i:
+									0: toggle_debug("noclip")
+									1: toggle_debug("free_roam")
+									2: travel_selected()
+									3: close_requested.emit()
+								break
 					else:
 						for index in range(landmark_ids.size()):
 							if landmark_rect(index).has_point(point):
@@ -306,71 +310,59 @@ func route(event: InputEvent) -> bool:
 
 
 func _process(_delta: float) -> void:
-	if visible and stick_direction != 0 and Time.get_ticks_msec() >= repeat_at:
+	if not visible:
+		return
+	if stick_direction != 0 and Time.get_ticks_msec() >= repeat_at:
 		select_row(selected + stick_direction)
 		repeat_at = Time.get_ticks_msec() + 115
-
-
-func write(at: Vector2, value: String, px: int, color: Color = INK, width: float = -1.0) -> void:
-	draw_string(font, at, value, HORIZONTAL_ALIGNMENT_LEFT, width, px, color)
-
-
-func pill(rect: Rect2, value: String, active: bool = false) -> void:
-	draw_style_box(box(Color("#6a4929") if active else Color("#35271be8"), Color("#bc905f") if active else LINE, 6), rect)
-	draw_string(font, rect.position + Vector2(0, rect.size.y * 0.5 + 6), value, HORIZONTAL_ALIGNMENT_CENTER,
-		rect.size.x, 16, INK if active else GOLD)
+	queue_redraw()
 
 
 func _draw() -> void:
-	if font == null:
+	if ui == null or not visible:
 		return
-	var matte := box(DARK, Color("#ac865e"), 13)
-	matte.shadow_color = Color("#080401b5")
-	matte.shadow_size = 20
-	draw_style_box(matte, Rect2(Vector2.ZERO, DESIGN))
-	draw_line(Vector2(33, 96), Vector2(1127, 96), LINE)
-	draw_line(Vector2(33, 551), Vector2(1127, 551), LINE)
-	write(Vector2(33, 52), "地图", 35)
-	var entry: Dictionary = by_id.get(current, {})
-	var where := "标题画面" if current <= 0 else "%03d  %s" % [current, entry.get("name", "")]
-	write(Vector2(222, 50), "当前  " + where, 18, GOLD, 410)
-	for index in range(landmark_ids.size()):
-		var id: int = landmark_ids[index]
-		var rect := landmark_rect(index)
-		if by_id.has(id):
-			pill(rect, "%03d   %s" % [id, landmarks[id]], id == current)
-		else:
-			draw_style_box(box(Color("#292118"), LINE, 6), rect)
-			write(rect.position + Vector2(13, 21), "%03d   %s" % [id, landmarks[id]], 15, Color("#8a7866"))
-	var heading_y := table.position.y - 18.0
-	write(Vector2(49, heading_y), "编号", 15, MUTED)
-	write(Vector2(151, heading_y), "地图名称", 15, MUTED)
-	write(Vector2(637, heading_y), "图集", 15, MUTED)
-	write(Vector2(995, heading_y), "%d 张地图" % results.size(), 15, GOLD)
+	# This Control is scaled together with the native search field.
+	ui.set_resolution()
+	ui.header("地图传送")
+	ui.divider(720)
+	ui.divider(960)
+	ui.rule(SEARCH.position.x, SEARCH.end.y, SEARCH.size.x)
+	ui.heading(24, 121, 696, "编号", "%d 张地图" % results.size())
+	ui.text(112, 137, "地图名称", 15, UI.MUTED)
+	ui.text(398, 137, "图集", 15, UI.MUTED)
 	for index in range(first, mini(first + page_size, results.size())):
 		var row: Dictionary = results[index]
 		var y := table.position.y + (index - first) * ROW_HEIGHT
-		var rect := Rect2(table.position.x, y, table.size.x - 11, ROW_HEIGHT - 2)
-		if index == selected or index == hovered:
-			draw_style_box(box(Color("#5b4029") if index == selected else Color("#443021"), GOLD if index == selected else LINE, 5), rect)
-			if index == selected:
-				draw_rect(Rect2(rect.position + Vector2(0, 8), Vector2(3, 18)), GOLD)
-		elif index % 2 == 0:
-			draw_rect(rect, Color("#2b2119"))
-		write(Vector2(49, y + 24), "%03d" % int(row["map_id"]), 17, GOLD)
-		write(Vector2(151, y + 24), str(row["name"]), 19, INK, 455)
-		write(Vector2(637, y + 23), "%03d  %s" % [int(row["tileset_id"]), row["tileset_name"]], 16, MUTED, 354)
+		var rect := Rect2(table.position.x, y, table.size.x, ROW_HEIGHT)
+		if index == selected:
+			ui.cursor(rect, "map")
+		elif rect.has_point(hover_point):
+			ui.fade(rect, Color(1, 1, 1, 0.15))
+		ui.text(40, y + 21, "%03d" % int(row.map_id), 18, UI.MUTED)
+		ui.text(112, y + 21, row.name, 20, UI.INK, 274)
+		ui.text(398, y + 21, "%03d  %s" % [int(row.tileset_id), row.tileset_name], 17, UI.MUTED, 246)
 		if row.get("classic_only", false):
-			write(Vector2(1038, y + 23), "[2D]", 16, GOLD)
-	if results.size() > page_size:
-		var thumb := table.size.y * page_size / results.size()
-		draw_rect(Rect2(1121, table.position.y, 3, table.size.y), LINE)
-		draw_rect(Rect2(1121, table.position.y + table.size.y * first / results.size(), 3, thumb), GOLD)
-	if results.is_empty() or not message.is_empty():
-		write(Vector2(49, table.position.y + 33.0), message if not message.is_empty() else "没有符合条件的地图", 18, MUTED)
-	pill(TRAVEL, "前往", true)
-	var noclip := debug_enabled("noclip")
-	var free_roam := debug_enabled("free_roam")
-	pill(NOCLIP, "穿墙  " + ("开" if noclip else "关"), noclip)
-	pill(ROAM, "漫游  " + ("开" if free_roam else "关"), free_roam)
-	pill(CLOSE, "关闭")
+			ui.text(655, y + 21, "2D", 16, UI.INK)
+	ui.scroll(Rect2(714, table.position.y, 2, table.size.y), first, page_size, results.size())
+	if results.is_empty():
+		ui.text(40, 176, "没有符合条件的地图", 19, UI.MUTED)
+	var entry: Dictionary = by_id.get(current, {})
+	var where := "标题画面" if current <= 0 else "%03d   %s" % [current, entry.get("name", "")]
+	ui.text(985, 67, "当前位置", 16, UI.MUTED)
+	ui.text(985, 102, where, 19, UI.INK, 270, HORIZONTAL_ALIGNMENT_LEFT, true)
+	if not landmark_ids.is_empty():
+		ui.heading(960, 145, 320, "常用地点")
+	for index in landmark_ids.size():
+		var id: int = landmark_ids[index]
+		var r := landmark_rect(index)
+		if r.has_point(hover_point):
+			ui.fade(r, Color(1, 1, 1, 0.15))
+		ui.text(985, r.position.y + 24, "%03d" % id, 16, UI.MUTED)
+		ui.text(1043, r.position.y + 24, landmarks[id], 19, UI.INK if by_id.has(id) else UI.DISABLED,
+			216, HORIZONTAL_ALIGNMENT_LEFT, id == current)
+		ui.rule(978, r.end.y, 297, Color(UI.LINE, 0.45))
+	var hint := "方向键选择地图，左右翻页" if ui.pad else "输入关键词搜索，双击地图前往"
+	actions = ui.footer(message if not message.is_empty() else hint, [
+		["X" if ui.pad else "Tab", "穿墙　" + ("开" if debug_enabled("noclip") else "关")],
+		["Y" if ui.pad else "Ctrl+R", "漫游　" + ("开" if debug_enabled("free_roam") else "关")],
+		["A" if ui.pad else "Enter", "前往"], ["B" if ui.pad else "Esc", "关闭"]])

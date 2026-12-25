@@ -1,0 +1,7 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/map",
+  "schema_version": 1,
+  "map_id": 53,
+  "tileset_id": 7,
+  "wall_event_graphics": ["镜子1", "镜子2", "镜子3"]
+}

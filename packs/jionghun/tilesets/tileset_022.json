@@ -2,6 +2,7 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 22,
+  "atmosphere": "友引·晴空街巷",
   "name": "比武场",
   "space": "exterior",
   "fallback": [
@@ -22,7 +23,7 @@
     {"name": "武斗会王座下红金地毯", "class": "mass", "projection": "roof_slope", "coords": [[4, 32], [5, 32], [6, 32], [7, 32], [4, 33], [5, 33], [6, 33], [7, 33], [4, 34], [5, 34], [6, 34], [7, 34], [4, 35], [5, 35], [6, 35], [7, 35], [4, 36], [4, 37]], "roof_axis": "flat"},
     {"name": "武斗会红金王座", "class": "prop", "projection": "fixture", "coords": [[5, 36], [5, 37]], "roof_mount": true},
     {"name": "武斗会垂挂红旗", "class": "prop", "projection": "stack", "rects": [[1, 24, 1, 3]], "foot_px": 30, "wind": 0},
-    {"name": "摊位水平遮阳棚", "class": "prop", "projection": "awning", "rects": [[0, 53, 3, 1]], "height": 1.55, "depth": 1.35, "anchor": 0.6, "rows_ahead": 1, "color": "#826047"},
+    {"name": "摊位水平遮阳棚", "class": "prop", "projection": "awning", "rects": [[0, 53, 3, 1]], "height": 1.94, "depth": 1.85, "anchor": 0.6, "rows_ahead": 2, "color": "#826047"},
     {"name": "遮阳棚前沿及立柱", "class": "prop", "projection": "stack", "rects": [[0, 54, 3, 2]], "foot_px": 30, "anchor": 0.6, "wind": 0},
     {"name": "两侧红白条纹帐篷", "class": "prop", "projection": "stack", "rects": [[3, 52, 2, 4]], "complete_stamp": true, "foot_px": 30, "wind": 0},
     {"name": "方砖地毯边缘", "class": "ground", "projection": "overlay", "coords": [[6, 43]]}

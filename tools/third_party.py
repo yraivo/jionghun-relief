@@ -92,7 +92,7 @@ def companion(name):
                 bundle.write(archive, archive.name)
     with dest.open("rb") as stream:
         digest = sha256_digest(stream)
-    dest.with_suffix(".zip.sha256").write_text(digest + "  " + dest.name + "\n", encoding="ascii")
+    dest.with_suffix(".zip.sha256").write_text(digest + "  " + dest.name + "\n", encoding="ascii", newline="\n")
 
 
 if __name__ == "__main__":

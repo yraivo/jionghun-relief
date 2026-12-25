@@ -5,10 +5,9 @@ const CLASSIC = preload("res://rgss_classic.gdshader")
 const PICTURE = preload("res://rgss_picture.gdshader")
 const SCREEN = preload("res://rgss_screen_tone.gdshader")
 const MENU_BACKDROP = preload("res://rgss_menu_backdrop.gdshader")
-const INK := Color("#eef2ed")
-const ACCENT := Color("#ecd39d")
-const BUBBLE := Color("#122024f5")
-const BORDER := Color("#6f8683")
+const UI = preload("res://hd2d_ui.gd")
+const INK := UI.INK
+const Dialogue = preload("res://hd2d_dialogue.gd")
 const Menu = preload("res://hd2d_menu_ui.gd")
 const NATIVE := Vector2(640, 480)
 
@@ -56,6 +55,8 @@ var last_toast := 0
 var menu_visible := false
 var menu_ui := Menu.new()
 var native_background := ColorRect.new()
+var notice_font: Font
+var badge_style := UI.NoticeStyle.new()
 var speed_badge := PanelContainer.new()
 var speed_text := Label.new()
 var speed_timeout := 0.0
@@ -82,21 +83,14 @@ var picture_sprites: Dictionary = {}
 var picture_textures := XP.TextureCache.new(XP.ART_TEXTURE_LIMIT)
 var picture_shaders: Array[Shader] = [PICTURE]
 
-var message_layer := Control.new()
-var tail_border := Polygon2D.new()
-var tail := Polygon2D.new()
-var panel := PanelContainer.new()
-var rows := VBoxContainer.new()
-var portrait_frame := PanelContainer.new()
-var portrait_art := TextureRect.new()
-var portrait_textures := XP.TextureCache.new(XP.SMALL_TEXTURE_LIMIT)
-var portrait_key: Array = []
-var message_gold := Label.new()
-var speaker := Label.new()
-var body := Label.new()
-var choices := VBoxContainer.new()
+var message_layer := Dialogue.new()
+var tail_border := message_layer.tail_border
+var tail := message_layer.tail
+var portrait_frame := message_layer.portrait_frame
+# Preserve the overlay's read-only dialogue state for existing callers.
+var portrait_art := message_layer.portrait_frame
+var speaker := message_layer.speaker
 var font: Font
-var displayed_message := -1
 var anchor_on_screen := Vector2.INF
 
 
@@ -104,6 +98,7 @@ func setup(game_dir: String) -> void:
 	layer = 20
 	toast_assets = XP.new(game_dir, {"used_tiles": []}, false)
 	font = interface_font(game_dir)
+	notice_font = UI.body_font(font)
 	add_child(root)
 	fill_parent(root)
 	build_layers()
@@ -114,8 +109,8 @@ static func interface_font(game_dir: String) -> Font:
 	if FileAccess.file_exists(game_dir.path_join("Fonts/NotoSansSC-VF.ttf")) and external.load_dynamic_font(game_dir.path_join("Fonts/NotoSansSC-VF.ttf")) == OK:
 		var variation := FontVariation.new()
 		variation.base_font = external
-		variation.variation_opentype = {"wght": 475}
-		variation.variation_embolden = 0.45
+		variation.variation_opentype = {0x77676874: 700} # OpenType wght
+		variation.variation_embolden = 0.0
 		return variation
 	var system := SystemFont.new()
 	system.font_names = PackedStringArray(["Microsoft YaHei UI", "Noto Sans CJK SC"])
@@ -173,21 +168,12 @@ func build_layers() -> void:
 		var shader := Shader.new()
 		shader.code = PICTURE.code.replace("blend_mix", mode)
 		picture_shaders.append(shader)
-	native_background.color = Color("#1b1612")
+	native_background.color = Color("#101115")
 	root.add_child(native_background)
 	fill_parent(native_background)
 	root.add_child(menu_ui)
 	fill_parent(menu_ui)
-	menu_ui.setup(font, toast_assets)
-	var badge_style := StyleBoxFlat.new()
-	badge_style.bg_color = Color("#2d241cf0")
-	badge_style.border_color = ACCENT
-	badge_style.set_border_width_all(1)
-	badge_style.set_corner_radius_all(10)
-	badge_style.content_margin_left = 18.0
-	badge_style.content_margin_right = 18.0
-	badge_style.content_margin_top = 9.0
-	badge_style.content_margin_bottom = 9.0
+	menu_ui.setup(font, toast_assets, glass)
 	setup_badge(speed_badge, speed_text, badge_style)
 	setup_badge(time_badge, time_text, badge_style)
 	setup_badge(camera_badge, camera_text, badge_style)
@@ -196,7 +182,7 @@ func build_layers() -> void:
 	black_curtain.color = Color.BLACK
 	black_curtain.z_index = 100
 	black_curtain.hide()
-	build_message()
+	message_layer.setup(font, toast_assets)
 	show_classic(true)
 
 
@@ -206,65 +192,15 @@ func fill_parent(control: Control) -> void:
 
 
 func label_style(label: Label, size: int, color: Color) -> void:
-	label.add_theme_font_override("font", font)
+	label.set_oversampling_with_scale(CanvasItem.OVERSAMPLING_WITH_SCALE_ENABLED)
+	label.add_theme_font_override("font", notice_font)
+	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
+	label.add_theme_constant_override("shadow_offset_x", 0)
+	label.add_theme_constant_override("shadow_offset_y", 1)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", color)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-
-func build_message() -> void:
-	message_layer.visible = false
-	tail_border.color = BORDER
-	tail.color = BUBBLE
-	message_layer.add_child(tail_border)
-	message_layer.add_child(tail)
-	message_layer.add_child(panel)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = BUBBLE
-	style.border_color = BORDER
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(12)
-	style.content_margin_left = 21.0
-	style.content_margin_right = 21.0
-	style.content_margin_top = 13.0
-	style.content_margin_bottom = 15.0
-	style.shadow_color = Color(0.0, 0.0, 0.0, 0.25)
-	style.shadow_size = 5
-	style.shadow_offset = Vector2(0, 2)
-	panel.add_theme_stylebox_override("panel", style)
-	var layout := HBoxContainer.new()
-	layout.add_theme_constant_override("separation", 16)
-	panel.add_child(layout)
-	layout.add_child(portrait_frame)
-	portrait_frame.hide()
-	portrait_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var matte := StyleBoxFlat.new()
-	matte.bg_color = Color("#0d181a")
-	matte.border_color = BORDER
-	matte.set_border_width_all(1)
-	matte.set_corner_radius_all(6)
-	matte.set_content_margin_all(4.0)
-	portrait_frame.add_theme_stylebox_override("panel", matte)
-	portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	portrait_frame.add_child(portrait_art)
-	portrait_art.custom_minimum_size = Vector2(120, 120)
-	portrait_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	portrait_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	portrait_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layout.add_child(rows)
-	rows.add_theme_constant_override("separation", 5)
-	rows.add_child(speaker)
-	label_style(speaker, 17, ACCENT)
-	rows.add_child(body)
-	label_style(body, 23, INK)
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	rows.add_child(choices)
-	choices.add_theme_constant_override("separation", 3)
-	rows.add_child(message_gold)
-	label_style(message_gold, 17, ACCENT)
-	message_gold.hide()
 
 
 func show_classic(show: bool, menu: bool = false, world: bool = false, map_hud: bool = true) -> void:
@@ -278,14 +214,14 @@ func show_classic(show: bool, menu: bool = false, world: bool = false, map_hud: 
 	menu_visible = menu
 
 
-func setup_badge(panel: PanelContainer, label: Label, style: StyleBoxFlat) -> void:
+func setup_badge(panel: PanelContainer, label: Label, style: StyleBox) -> void:
 	root.add_child(panel)
 	panel.hide()
 	panel.z_index = 60
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_theme_stylebox_override("panel", style)
 	panel.add_child(label)
-	label_style(label, 20, ACCENT)
+	label_style(label, 20, INK)
 
 
 func show_time(state: int) -> void:
@@ -308,19 +244,28 @@ func update_badges(rate: float, delta: float, changed: bool) -> void:
 	speed_timeout = maxf(0.0, speed_timeout - delta)
 	time_timeout = maxf(0.0, time_timeout - delta)
 	camera_timeout = maxf(0.0, camera_timeout - delta)
-	var y := place_badge(speed_badge, speed_timeout, 24.0)
+	var fit := notice_scale()
+	badge_style.pixel = maxf(1.0, 1.0 / maxf(0.01, fit * get_viewport().get_screen_transform().get_scale().x))
+	var y := place_badge(speed_badge, speed_timeout, 24.0 * fit)
 	y = place_badge(time_badge, time_timeout, y)
 	badges_bottom = place_badge(camera_badge, camera_timeout, y)
+
+
+func notice_scale() -> float:
+	var ratio := get_viewport().get_visible_rect().size / UI.DESIGN
+	return minf(ratio.x, ratio.y)
 
 
 func place_badge(panel: PanelContainer, timeout: float, y: float) -> float:
 	panel.visible = timeout > 0.0
 	if not panel.visible:
 		return y
+	var fit := notice_scale()
+	panel.scale = Vector2.ONE * fit
 	panel.size = panel.get_combined_minimum_size()
-	panel.position = Vector2(get_viewport().get_visible_rect().size.x - panel.size.x - 35, y)
+	panel.position = Vector2(get_viewport().get_visible_rect().size.x - (panel.size.x + 24) * fit, y)
 	panel.modulate.a = clampf(timeout * 3.0, 0.0, 1.0)
-	return y + panel.size.y + 8.0
+	return y + (panel.size.y + 8.0) * fit
 
 
 var fade_duration := CURTAIN_FADE
@@ -460,7 +405,8 @@ func update_toasts(delta: float) -> void:
 	while not toast_queue.is_empty() and toast_cards.size() < 3:
 		var data: Dictionary = toast_queue.pop_front()
 		toast_cards.append({"panel": make_toast(data), "age": 0.0, "id": data["id"]})
-	var x := get_viewport().get_visible_rect().size.x - 24.0
+	var fit := notice_scale()
+	var x := get_viewport().get_visible_rect().size.x - 24.0 * fit
 	var y := badges_bottom
 	for card in toast_cards:
 		var panel_node: PanelContainer = card["panel"]
@@ -468,31 +414,22 @@ func update_toasts(delta: float) -> void:
 		var entrance := smoothstep(0.0, 0.24, age)
 		var opacity := entrance * (1.0 - smoothstep(2.34, 2.8, age))
 		panel_node.modulate.a = opacity
-		panel_node.position.x = x - panel_node.size.x + (1.0 - entrance) * 50.0
+		panel_node.scale = Vector2.ONE * fit
+		panel_node.position.x = x - (panel_node.size.x - (1.0 - entrance) * 50.0) * fit
 		panel_node.position.y = y if age <= delta else lerpf(panel_node.position.y, y, 1.0 - exp(-delta * 17.0))
-		y += panel_node.size.y + 8.0
+		y += (panel_node.size.y + 8.0) * fit
 
 
 func make_toast(data: Dictionary) -> PanelContainer:
 	var item := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#171e21eb")
-	style.border_color = Color("#c7ad737f")
-	style.set_border_width_all(1)
-	style.border_width_left = 3
-	style.set_corner_radius_all(9)
-	style.shadow_size = 6
-	style.shadow_color = Color(0, 0, 0, 0.31)
-	style.content_margin_left = 12.0
-	style.content_margin_right = 14.0
-	style.content_margin_top = 8.0
-	style.content_margin_bottom = 8.0
-	item.add_theme_stylebox_override("panel", style)
+	item.add_theme_stylebox_override("panel", badge_style)
 	item.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 11)
 	item.add_child(line)
 	var icon_name: String = data["icon_name"]
+	if icon_name.is_empty() and data.kind == "gold":
+		icon_name = "物品-1日圆硬币"
 	var image: Texture2D
 	if not icon_name.is_empty():
 		image = toast_icons.fetch(icon_name, toast_assets.named_image.bind("Icons", icon_name))
@@ -502,32 +439,24 @@ func make_toast(data: Dictionary) -> PanelContainer:
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		icon.custom_minimum_size = Vector2(40, 40)
+		icon.custom_minimum_size = Vector2(24, 24)
 		line.add_child(icon)
-	else:
-		var emblem := Label.new()
-		emblem.text = "↑" if data["kind"] == "level" else ("◉" if data["kind"] == "gold" else "◆")
-		emblem.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label_style(emblem, 22, ACCENT)
-		emblem.custom_minimum_size.x = 34
-		line.add_child(emblem)
-	var labels := VBoxContainer.new()
-	labels.add_theme_constant_override("separation", 0)
-	line.add_child(labels)
 	var title := Label.new()
-	title.text = data["title"]
-	label_style(title, 13, ACCENT)
-	labels.add_child(title)
+	title.text = data.title
+	label_style(title, 17, UI.MUTED)
+	line.add_child(title)
 	var name_label := Label.new()
-	name_label.text = data["item_name"]
+	name_label.text = data.item_name
+	name_label.visible = not name_label.text.is_empty() and not (data.kind == "gold" and title.text.ends_with(name_label.text))
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_label.custom_minimum_size.x = clampf(font.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, 126.0, 288.0)
+	var width := notice_font.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	name_label.custom_minimum_size.x = minf(384, ceilf(width) + 2)
 	label_style(name_label, 20, INK)
-	labels.add_child(name_label)
+	line.add_child(name_label)
 	var amount := Label.new()
-	var count := int(data["amount"])
+	var count := int(data.amount)
 	amount.text = "%+d" % count
-	label_style(amount, 22, Color("#f2ae9a") if count < 0 else Color("#f7dc9e"))
+	label_style(amount, 20, UI.DANGER if count < 0 else INK)
 	line.add_child(amount)
 	toast_layer.add_child(item)
 	item.size = item.get_combined_minimum_size()
@@ -601,95 +530,6 @@ func clear_map_pictures() -> void:
 	picture_sprites.clear()
 
 
-func update_portrait(ref: Dictionary) -> void:
-	var path := str(ref.get("path", ""))
-	var region: Array = ref.get("region", [])
-	var crop := Rect2i()
-	if region.size() == 4:
-		crop = Rect2i(int(region[0]), int(region[1]), int(region[2]), int(region[3]))
-	var key := [path, crop]
-	if key == portrait_key:
-		return
-	portrait_key = key
-	portrait_art.texture = null if path.is_empty() else portrait_textures.fetch(key, portrait_image.bind(path, crop))
-	portrait_frame.visible = portrait_art.texture != null
-	if portrait_frame.visible:
-		var extent := portrait_art.texture.get_size()
-		var fit := minf(120.0 / extent.x, 140.0 / extent.y)
-		portrait_art.custom_minimum_size = extent * fit
-
-
-func portrait_image(path: String, crop: Rect2i) -> Image:
-	var image: Image
-	if FileAccess.file_exists(toast_assets.game_dir.path_join(path)):
-		image = toast_assets.load_image(path)
-	elif path.begins_with("Graphics/"):
-		image = toast_assets.named_image(path.get_base_dir().trim_prefix("Graphics/"), path.get_file())
-	if image != null and crop.has_area() and Rect2i(Vector2i.ZERO, image.get_size()).encloses(crop):
-		return image.get_region(crop)
-	return image
-
-
 func update_message(data: Dictionary, anchor: Vector2) -> void:
-	anchor_on_screen = Vector2.INF
-	if data.is_empty() or float(data["opacity"]) <= 0.0:
-		message_layer.hide()
-		update_portrait({})
-		displayed_message = -1
-		return
-	message_layer.show()
-	message_layer.modulate.a = float(data["opacity"]) / 255.0
-	var view := get_viewport().get_visible_rect().size
-	var id := int(data["id"])
-	if displayed_message != id or choices.get_child_count() != data["choices"].size() + (1 if data["number"] != null else 0):
-		displayed_message = id
-		update_portrait(data.get("portrait", {}))
-		speaker.text = str(data.get("speaker", ""))
-		speaker.visible = not speaker.text.is_empty()
-		body.text = data["text"]
-		body.visible = not body.text.is_empty()
-		for label in choices.get_children():
-			choices.remove_child(label)
-			label.queue_free()
-		for option in data["choices"]:
-			var label := Label.new()
-			label_style(label, 21, INK)
-			label.text = str(option)
-			choices.add_child(label)
-		if data["number"] != null:
-			var digits := Label.new()
-			label_style(digits, 23, ACCENT)
-			choices.add_child(digits)
-	message_gold.visible = data.get("gold") != null
-	if message_gold.visible:
-		message_gold.text = "金钱  %d" % int(data["gold"])
-	var width := 180.0
-	for line in body.text.split("\n"):
-		width = maxf(width, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x + 5.0)
-	body.custom_minimum_size.x = minf(width, minf(560.0, view.x - (236.0 if portrait_frame.visible else 84.0)))
-	var selected := int(data["choice_index"])
-	for index in range(data["choices"].size()):
-		var label: Label = choices.get_child(index)
-		label.text = ("▸  " if selected == index else "    ") + str(data["choices"][index])
-		label.add_theme_color_override("font_color", ACCENT if selected == index else INK)
-	if data["number"] != null and choices.get_child_count() > data["choices"].size():
-		var digits: Label = choices.get_child(choices.get_child_count() - 1)
-		digits.text = str(int(data["number"])).pad_zeros(int(data["number_digits"]))
-	panel.size = panel.get_combined_minimum_size()
-	var available := Rect2(Vector2(20, 20), view - Vector2(40, 40))
-	var anchored: bool = anchor.is_finite() and available.has_point(anchor) and data["choices"].is_empty()
-	tail.visible = anchored
-	tail_border.visible = anchored
-	if not anchored:
-		panel.position = Vector2((view.x - panel.size.x) * 0.5, view.y * 0.73 - panel.size.y * 0.5)
-		return
-	anchor_on_screen = anchor
-	var below := anchor.y - panel.size.y - 20.0 < available.position.y
-	var point := Vector2(anchor.x - panel.size.x * 0.5, anchor.y + 17.0 if below else anchor.y - panel.size.y - 17.0)
-	panel.position = point.clamp(available.position, available.end - panel.size)
-	var join_y := panel.position.y + (0.0 if below else panel.size.y)
-	var join_x := clampf(anchor.x, panel.position.x + 17.0, panel.position.x + panel.size.x - 17.0)
-	tail_border.polygon = PackedVector2Array([Vector2(join_x - 10, join_y), anchor, Vector2(join_x + 10, join_y)])
-	var inset := 1.0 if below else -1.0
-	tail.polygon = PackedVector2Array([Vector2(join_x - 8, join_y + inset),
-		anchor + Vector2(0, inset * 2.0), Vector2(join_x + 8, join_y + inset)])
+	message_layer.present(data, anchor)
+	anchor_on_screen = message_layer.anchor_on_screen

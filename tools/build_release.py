@@ -21,7 +21,7 @@ SOURCE = game_profiles.default_source()
 TEMPLATE = ROOT / "local/build/godot.exe"
 FX = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319"
 SDK = Path(os.environ["ProgramFiles(x86)"]) / "Windows Kits/10/UnionMetadata"
-VERSION = "0.1.0"
+VERSION = "0.1.2"
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo", "*.pdb", "*.log", "rdoc")
 HASH = "76269a403bb832599edeee4432a5b7a7e88c018eb5c9c798dfd8289359b0ec07"
 
@@ -138,7 +138,7 @@ def package(folder, name):
             z.write(path, name + "/" + rel)
     partial.rename(archive)
     digest = sha256(archive.read_bytes()).hexdigest()
-    archive.with_suffix(".zip.sha256").write_text(digest + "  " + archive.name + "\n", encoding="ascii")
+    archive.with_suffix(".zip.sha256").write_text(digest + "  " + archive.name + "\n", encoding="ascii", newline="\n")
     print(archive, archive.stat().st_size, digest)
 
 

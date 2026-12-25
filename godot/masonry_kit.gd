@@ -5,6 +5,7 @@ const XP = preload("res://xp_assets.gd")
 const DIRECTIONS := [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
 const CORNERS := [Vector3(1,0,1), Vector3.BACK, Vector3.ZERO, Vector3.RIGHT]
 const EDGES := [Vector3.FORWARD, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT]
+const LIP_DEPTH := 0.22
 
 var heights := {}
 var fronts := {}
@@ -24,11 +25,15 @@ func index(stage, options: Dictionary) -> void:
 			continue
 		# XP paints the back lip and the walkable ground on one tile.
 		# Keep the southern lip in front of a crossing actor.
-		if blocked(stage, cell):
-			heights[cell] = maxf(0.58, stage.sill_heights[cell])
 		var a := cell + Vector2i.DOWN
-		if options.has("walk_tile") and not heights.has(cell) and a.y < stage.size.y and blocked(stage, a):
-			aprons[cell] = maxf(0.82, float(stage.sill_heights[cell]))
+		var has_lip: bool = options.has("walk_tile") and a.y < stage.size.y and blocked(stage, a)
+		var solid := blocked(stage, cell)
+		if has_lip and solid and hidden_blockers(stage, cell):
+			solid = false
+		if solid:
+			heights[cell] = maxf(0.58, stage.sill_heights[cell])
+		elif has_lip:
+			aprons[cell] = minf(0.58, float(stage.sill_heights[cell]))
 		var b := a + Vector2i.DOWN
 		if b.y >= stage.size.y or not blocked(stage, a) or not blocked(stage, b):
 			continue
@@ -43,6 +48,23 @@ func index(stage, options: Dictionary) -> void:
 		heights[b] = h
 		fronts[b] = [top, pairs[top]]
 		stage.facade_fronts[b] = b.y + 1.0
+
+
+static func hidden_blockers(stage, cell: Vector2i) -> bool:
+	# XP may block a pit corner with rubble underneath a higher-priority
+	# sill. Only the painted lip should contribute to the wall silhouette.
+	var blockers: Array[Vector3i] = []
+	for layer in range(stage.layers.size()):
+		var key := Vector3i(cell.x, cell.y, layer)
+		var id: int = stage.tile_at(key)
+		if id < 48 or (int(stage.assets.tile_info[id]["passage"]) & 15) == 0:
+			continue
+		if layer == 0 or not stage.covered_in_xp(key):
+			return false
+		blockers.append(key)
+	for key in blockers:
+		stage.authored_tiles[key] = true
+	return not blockers.is_empty()
 
 
 static func blocked(stage, cell: Vector2i) -> bool:
@@ -92,22 +114,22 @@ func emit(stage, options: Dictionary) -> void:
 	if not aprons.is_empty():
 		var floor_uv: Rect2 = stage.tile_region(XP.tile_id(options["walk_tile"]), true)
 		var lip_uv: Rect2 = tiles[0]
-		lip_uv.size.y *= 0.45
+		lip_uv.size.y *= LIP_DEPTH
 		for cell: Vector2i in aprons:
 			var foot := Vector3(cell.x, 0.004, cell.y)
-			var lip := Vector3(cell.x, aprons[cell], cell.y + 0.55)
+			var lip := Vector3(cell.x, aprons[cell], cell.y + 1.0 - LIP_DEPTH)
 			stage.solid.quad(foot, Vector3.RIGHT, Vector3.BACK, floor_uv)
-			stage.solid.quad(lip, Vector3.RIGHT, Vector3.BACK * 0.45, lip_uv)
+			stage.solid.quad(lip, Vector3.RIGHT, Vector3.BACK * LIP_DEPTH, lip_uv)
 			var drop := float(aprons[cell]) - float(heights.get(cell + Vector2i.DOWN, 0.0))
 			if drop > 0:
-				stage.solid.quad(lip + Vector3.BACK * 0.45, Vector3.RIGHT, Vector3.DOWN * drop, side)
+				stage.solid.quad(lip + Vector3.BACK * LIP_DEPTH, Vector3.RIGHT, Vector3.DOWN * drop, side)
 			stage.solid.quad(lip + Vector3.RIGHT, Vector3.LEFT, Vector3.DOWN * aprons[cell], side)
 			for dx in [-1, 1]:
 				var next := cell + Vector2i(dx, 0)
 				var gap := float(aprons[cell]) - float(aprons.get(next, heights.get(next, 0.0)))
 				if gap > 0.0:
-					var end := lip if dx == -1 else lip + Vector3(1, 0, 0.45)
-					stage.solid.quad(end, Vector3.FORWARD * dx * 0.45, Vector3.DOWN * gap, side)
+					var end := lip if dx == -1 else lip + Vector3(1, 0, LIP_DEPTH)
+					stage.solid.quad(end, Vector3.FORWARD * dx * LIP_DEPTH, Vector3.DOWN * gap, side)
 	var stone_trim := Color("#727c84") if material == "slate" else Color("#888987")
 	for cell: Vector2i in heights:
 		var height: float = heights[cell]

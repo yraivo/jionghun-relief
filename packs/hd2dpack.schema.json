@@ -30,6 +30,15 @@
       "$ref": "#/$defs/rect",
       "items": {"type": "integer", "maximum": 32}
     },
+    "focus_levels": {
+      "description": "Light loss in stops at the sides, ordered day, dusk, night. Zero disables focus.",
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "items": {"type": "number", "minimum": 0, "maximum": 3}
+    },
+    "focus_overrides": {
+      "type": "object", "propertyNames": {"pattern": "^[1-9][0-9]*$"},
+      "additionalProperties": {"$ref": "#/$defs/focus_levels"}
+    },
     "camera": {
       "type": "object", "additionalProperties": false,
       "properties": {
@@ -51,9 +60,49 @@
         "sun": {"$ref": "#/$defs/color"}, "sun_energy": {"$ref": "#/$defs/nonnegative"}, "sun_direction": {"$ref": "#/$defs/vector3"},
         "sky": {"$ref": "#/$defs/color"}, "fog": {"$ref": "#/$defs/color"}, "fog_density": {"$ref": "#/$defs/nonnegative"},
         "exposure": {"$ref": "#/$defs/positive"}, "shadow": {"$ref": "#/$defs/fraction"},
+        "sun_shadow": {"description": "Directional shadow opacity, independent of painted shadows.", "$ref": "#/$defs/fraction"},
+        "sun_angle": {"description": "Angular diameter in degrees. Zero disables penumbra widening.", "type": "number", "minimum": 0, "maximum": 90},
+        "shadow_blur": {"type": "number", "minimum": 0, "maximum": 10},
+        "glow_threshold": {"description": "HDR luminance threshold for glow. Raise above diffuse white on bright surfaces.", "$ref": "#/$defs/nonnegative"},
+        "player_fill": {"description": "Energy of a soft cool light following the visible player, counted against the local light budget.", "$ref": "#/$defs/nonnegative"},
+        "saturation": {"description": "Scene saturation after tone mapping, before the game's screen tone and UI. Defaults to 1.", "$ref": "#/$defs/nonnegative"},
+        "vignette": {"$ref": "#/$defs/fraction"},
+        "dust_color": {"$ref": "#/$defs/color"}, "dust_opacity": {"$ref": "#/$defs/fraction"},
+        "panorama_tint": {"description": "Light multiplier for the original sky painting.", "$ref": "#/$defs/color"},
+        "window": {
+          "description": "Interior window projector. Power scales the authored energy, preserving unlit windows.",
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "direction": {
+              "description": "Relative to the existing inward heading: lateral, vertical (negative), inward (positive).",
+              "$ref": "#/$defs/vector3",
+              "prefixItems": [{}, {"exclusiveMaximum": 0}, {"$ref": "#/$defs/positive"}]
+            },
+            "color": {"$ref": "#/$defs/color"}, "range": {"$ref": "#/$defs/positive"},
+            "power": {"$ref": "#/$defs/nonnegative"}, "emission": {"$ref": "#/$defs/nonnegative"}
+          }
+        },
         "water": {"$ref": "#/$defs/color"}, "fireflies": {"$ref": "#/$defs/fraction"}
       }
     },
+    "atmosphere": {
+      "description": "Optional overrides per time of day. Missing values keep the scene defaults.",
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "porch": {
+          "description": "Downlight over matching door sprites mounted on an exterior facade.",
+          "type": "object", "additionalProperties": false,
+          "required": ["graphics", "color", "range", "energy"],
+          "properties": {
+            "graphics": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+            "color": {"$ref": "#/$defs/color"}, "range": {"$ref": "#/$defs/positive"},
+            "energy": {"$ref": "#/$defs/envelope"}
+          }
+        },
+        "day": {"$ref": "#/$defs/environment_values"}, "dusk": {"$ref": "#/$defs/environment_values"}, "night": {"$ref": "#/$defs/environment_values"}
+      }
+    },
+    "atmosphere_name": {"type": "string", "minLength": 1},
     "environment": {
       "$ref": "#/$defs/environment_values",
       "required": ["ambient", "ambient_energy", "sun", "sun_energy", "sun_direction", "sky", "fog", "fog_density", "exposure", "shadow", "water", "fireflies"]
@@ -141,6 +190,36 @@
         }
       }
     },
+    "portal_light": {
+      "type": "object", "additionalProperties": false,
+      "required": ["enabled", "energy", "hearth", "moon", "hearth_tilesets", "sources"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "energy": {"description": "Day, dusk and night spill intensity.", "type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#/$defs/nonnegative"}},
+        "hearth": {"$ref": "#/$defs/color"},
+        "moon": {"$ref": "#/$defs/color"},
+        "hearth_tilesets": {"description": "Interiors lit by lamps instead of sky.", "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "sources": {
+          "description": "Verified literal XP transfers by source map. Omit branching, variable, story and uncertain transfers.",
+          "type": "object", "propertyNames": {"pattern": "^[1-9][0-9]*$"},
+          "additionalProperties": {
+            "type": "array", "uniqueItems": true, "items": {
+              "type": "object", "additionalProperties": false, "required": ["events", "page", "to", "inward", "shape"],
+              "properties": {
+                "events": {"description": "Side-by-side trigger events sharing one threshold.", "type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+                "page": {"description": "Exact 1-based page required for all trigger events.", "$ref": "#/$defs/id"},
+                "to": {"description": "Map operand of XP command 201.", "$ref": "#/$defs/id"},
+                "width": {"description": "Opening width in tiles if different from the event count.", "$ref": "#/$defs/positive"},
+                "move_route": {"description": "Contains XP command 209 suppressed in debug free roam.", "type": "boolean"},
+                "requires": {"description": "Other event IDs and exact pages required for an unobstructed approach.", "type": "object", "propertyNames": {"pattern": "^[1-9][0-9]*$"}, "additionalProperties": {"$ref": "#/$defs/id"}},
+                "inward": {"enum": ["north", "south", "west", "east"]},
+                "shape": {"enum": ["door", "opening", "road", "steps", "cave"]}
+              }
+            }
+          }
+        }
+      }
+    },
     "pack": {
       "type": "object", "additionalProperties": false,
       "required": ["schema_version", "game_id", "source_format", "maps", "start_map", "camera", "transition_seconds", "environment"],
@@ -174,8 +253,37 @@
         "start_map": {"$ref": "#/$defs/id"},
         "composite_events": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/composite_event"}},
         "room_camera": {"$ref": "#/$defs/room_camera"},
+        "portal_light": {"$ref": "#/$defs/portal_light"},
+        "scene_focus": {
+          "description": "World-space light falloff. Map values replace tileset values, which replace the space defaults.",
+          "type": "object", "additionalProperties": false, "required": ["exterior", "interior"],
+          "properties": {
+            "exterior": {"$ref": "#/$defs/focus_levels"},
+            "interior": {"$ref": "#/$defs/focus_levels"},
+            "tilesets": {"$ref": "#/$defs/focus_overrides"},
+            "maps": {"$ref": "#/$defs/focus_overrides"}
+          }
+        },
         "camera": {"$ref": "#/$defs/camera", "required": ["pitch", "yaw", "fov", "distance", "clear_radius", "near_transition", "far_transition", "blur"]},
+        "material_fx": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "actor_light": {"$ref": "#/$defs/fraction", "default": 0.8, "description": "Directional sprite highlights and ambient bounce. Zero keeps the original shading."},
+            "pixel_light": {"$ref": "#/$defs/fraction", "default": 1.0, "description": "Snap light and shadow samples to the center of each source texel. Zero disables snapping."},
+            "sky_motion": {"$ref": "#/$defs/fraction", "default": 0.8, "description": "Moving cloud cover and wind through the forest canopy. Zero disables both additions."},
+            "water_motion": {"$ref": "#/$defs/fraction", "default": 0.85, "description": "Broken reflections, moving glints and shore foam. Zero keeps only the original water shader."},
+            "shallow_water": {
+              "description": "Painted shallow ground tiles by tileset ID. Water motion leaves their base pattern visible.",
+              "type": "object", "propertyNames": {"pattern": "^[1-9][0-9]*$"},
+              "additionalProperties": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/tile"}}
+            }
+          }
+        },
         "transition_seconds": {"$ref": "#/$defs/positive"},
+        "atmospheres": {
+          "type": "object", "propertyNames": {"$ref": "#/$defs/atmosphere_name"},
+          "additionalProperties": {"$ref": "#/$defs/atmosphere"}
+        },
         "environment": {
           "type": "object", "additionalProperties": false, "required": ["day", "dusk", "night"],
           "properties": {"day": {"$ref": "#/$defs/environment"}, "dusk": {"$ref": "#/$defs/environment"}, "night": {"$ref": "#/$defs/environment"}}
@@ -213,6 +321,11 @@
         "projection": {"enum": ["overlay", "stack", "band", "rail", "facade", "roof", "fixture", "furniture", "tabletop", "table_skirt", "awning", "cliff", "cliff_face", "stairs", "void", "building_wall", "gable", "roof_slope", "deck", "boundary", "ladder", "wall_mount", "planter", "low_box", "arch_deck", "arch_face", "arch_parapet", "arch_rail", "arch_trim"]},
         "wall_edge": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#/$defs/fraction"}},
         "wall_trim": {"type": "boolean"},
+        "extrude_down": {"type": "boolean", "description": "Extend the outline of a ground overlay downward by height using side_tile."},
+        "border_center": {
+          "description": "Center tile of a 3x3 stamp whose outer ring finishes clipped overlays outside the map.",
+          "$ref": "#/$defs/tile", "prefixItems": [{"minimum": 1, "maximum": 6}, {"minimum": 1}]
+        },
         "roof_axis": {"enum": ["cross", "longitudinal", "flat", "dome"]},
         "roof_tile": {"$ref": "#/$defs/tile"}, "side_tile": {"$ref": "#/$defs/tile"},
         "roof_mount": {"type": "boolean"},
@@ -227,6 +340,8 @@
       },
       "dependentRequired": {"depth": ["color"], "aliases": ["rects"]},
       "allOf": [
+        {"if": {"required": ["border_center"]}, "then": {"required": ["projection"], "properties": {"projection": {"const": "overlay"}, "class": {"const": "ground"}}}},
+        {"if": {"required": ["extrude_down"], "properties": {"extrude_down": {"const": true}}}, "then": {"required": ["side_tile", "height", "projection"], "properties": {"projection": {"const": "overlay"}, "class": {"const": "ground"}}}},
         {"if": {"required": ["projection"], "properties": {"projection": {"enum": ["stack", "furniture"]}}}, "then": {"required": ["rects"]}},
         {"if": {"required": ["projection"], "properties": {"projection": {"const": "furniture"}}}, "then": {"required": ["height", "depth", "front_px"]}},
         {"if": {"required": ["projection"], "properties": {"projection": {"const": "low_box"}}}, "then": {"required": ["rects", "depth", "body_height", "color"]}},
@@ -241,6 +356,7 @@
     "autotile_rule": {
       "type": "object", "additionalProperties": false, "required": ["slot", "name", "class"],
       "properties": {
+        "edge_path": {"type": "boolean", "description": "Treat this ground autotile as a path at open map boundaries."},
         "slot": {"type": "integer", "minimum": 1, "maximum": 7}, "name": {"type": "string", "minLength": 1}, "class": {"$ref": "#/$defs/class"},
         "projection": {"enum": ["terrain", "sill"]}, "height": {"$ref": "#/$defs/positive"},
         "neutral_tile": {"$ref": "#/$defs/tile"}, "void_color": {"$ref": "#/$defs/color"}, "color": {"$ref": "#/$defs/color"},
@@ -267,7 +383,17 @@
       "properties": {
         "$schema": {"type": "string"}, "schema_version": {"$ref": "#/$defs/version"},
         "tileset_id": {"$ref": "#/$defs/id"}, "name": {"type": "string", "minLength": 1}, "cutout_shadow_color": {"$ref": "#/$defs/color"},
+        "atmosphere": {"$ref": "#/$defs/atmosphere_name"},
         "space": {"enum": ["interior", "exterior"]}, "base_tile": {"$ref": "#/$defs/tile"},
+        "edge_details": {"type": "array", "items": {"$ref": "#/$defs/tile"}},
+        "south_grass_ids": {
+          "description": "Restrict edge_details to southern extensions filled with these XP ground tile IDs (including autotile shapes).",
+          "type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "integer", "minimum": 48}
+        },
+        "edge_repeat": {
+          "description": "Ground and bank tiles that continue past the edge when repeated on the same layer inland.",
+          "type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/tile"}
+        },
         "clip_roof_sides": {"type": "boolean"},
         "sky_void": {"type": "boolean"},
         "no_plinth": {"type": "boolean"},
@@ -342,6 +468,14 @@
     "map_defaults": {
       "type": "object",
       "properties": {
+        "wall_event_graphics": {
+          "description": "XP character sheets mounted flush on the wall course of their event cell, matching its vertical scale.",
+          "type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}
+        },
+        "ground_event_graphics": {
+          "description": "XP character sheets drawn flat on the floor with the frame bottom at the south edge of the event cell.",
+          "type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}
+        },
         "special_stage": {"type": "string", "enum": ["karin_tower"]},
         "sky_void": {"type": "boolean"},
         "skip_elevation_solver": {"type": "boolean"},
@@ -491,12 +625,8 @@
             }
           }
         },
-        "environment": {
-          "type": "object", "additionalProperties": false,
-          "properties": {
-            "day": {"$ref": "#/$defs/environment_values"}, "dusk": {"$ref": "#/$defs/environment_values"}, "night": {"$ref": "#/$defs/environment_values"}
-          }
-        },
+        "atmosphere": {"$ref": "#/$defs/atmosphere_name"},
+        "environment": {"$ref": "#/$defs/atmosphere"},
         "lights": {"type": "array", "items": {"$ref": "#/$defs/light"}},
         "particles": {
           "type": "object", "additionalProperties": false, "required": ["center", "extents", "amount", "color"],

@@ -2,6 +2,7 @@
   "$schema": "../../hd2dpack.schema.json#/$defs/tileset",
   "schema_version": 1,
   "tileset_id": 46,
+  "atmosphere": "白岩·浅湾反照",
   "name": "洞 小白岛山洞",
   "space": "interior",
   "fallback": [
@@ -71,6 +72,7 @@
     }
   ],
   "no_plinth": true,
+  "continuous_cave_walls": true,
   "cutout_shadow_color": "#2d2d2d",
   "tiles": [
     {
@@ -350,18 +352,6 @@
         [
           6,
           13
-        ],
-        [
-          6,
-          14
-        ],
-        [
-          7,
-          13
-        ],
-        [
-          7,
-          14
         ]
       ],
       "side_tile": [
@@ -371,11 +361,23 @@
       "height": 0.85
     },
     {
-      "name": "洞外留空底色与外沿描边",
+      "name": "灰岩转角与石沿",
+      "class": "ground",
+      "projection": "overlay",
+      "coords": [[6, 14], [7, 14]]
+    },
+    {
+      "name": "洞外留空底色",
       "class": "ground",
       "projection": "void",
-      "rects": [[0, 4, 5, 2]],
-      "coords": [[3, 10]]
+      "coords": [[1, 5]]
+    },
+    {
+      "name": "灰岩洞缘描边",
+      "class": "ground",
+      "projection": "overlay",
+      "rects": [[0, 4, 5, 1]],
+      "coords": [[0, 5], [2, 5], [3, 5], [4, 5], [3, 10]]
     },
     {
       "name": "小白岛洞穴绳梯",
@@ -468,6 +470,7 @@
       ],
       "clean_shadow": true,
       "coords": [
+        [7, 13],
         [
           0,
           6

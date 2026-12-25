@@ -1,0 +1,7 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/map",
+  "schema_version": 1,
+  "map_id": 198,
+  "tileset_id": 22,
+  "camera": {"target": [26.5, 0.85, 23.5], "yaw": -6, "pitch": 40, "distance": 26, "clear_radius": 6.5, "blur": 0.05}
+}

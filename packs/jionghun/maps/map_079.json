@@ -1,0 +1,14 @@
+{
+  "$schema": "../../hd2dpack.schema.json#/$defs/map",
+  "schema_version": 1,
+  "map_id": 79,
+  "tileset_id": 35,
+  "environment": {
+    "day": {"saturation": 1.16},
+    "dusk": {
+      "ambient": "#838fdf", "ambient_energy": 0.54, "sun": "#ffb253", "sun_energy": 2.6,
+      "sun_direction": [-0.99, -0.34, -0.3], "exposure": 0.8,
+      "sky": "#b85139", "fog": "#ee864d", "fog_density": 0.0036
+    }
+  }
+}
